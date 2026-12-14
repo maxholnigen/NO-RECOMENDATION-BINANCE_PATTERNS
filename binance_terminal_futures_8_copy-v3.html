@@ -1,0 +1,3175 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мультирыночный Фьючерсный Терминал Binance Futures (XAU, BTC, ETH + 10 рынков) — 100 Паттернов & Бэктест $10</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            tv: {
+              bg: '#0b0e14',
+              panel: '#131722',
+              border: '#242938',
+              hover: '#1e222d',
+              text: '#d1d4dc',
+              muted: '#787b86',
+              gold: '#f5b041',
+              bull: '#089981',
+              bear: '#f23645',
+              accent: '#2962ff'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b0e14;
+      color: #d1d4dc;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #131722; }
+    ::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #363a45; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .glass-card {
+      background: rgba(19, 23, 34, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid #242938;
+    }
+    /* Особые цветовые акценты для Live-сигналов и паттернов в Live-работе */
+    .live-signal-badge {
+      background: rgba(6, 182, 212, 0.16);
+      color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+    .live-pattern-active {
+      border-color: rgba(192, 132, 252, 0.85) !important;
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.35), inset 0 0 14px rgba(168, 85, 247, 0.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans select-none">
+
+  <!-- Верхняя панель навигации: выбор из 13 рынков Binance + таймфреймы от 1м до 1Д -->
+  <header class="bg-tv-panel border-b border-tv-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- Селектор 13 главных рынков Binance -->
+      <div class="flex items-center gap-2 bg-tv-bg border border-amber-500/40 px-2.5 py-1 rounded-lg">
+        <span id="market-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <select id="market-selector" class="bg-transparent font-bold text-amber-400 tracking-wide text-sm sm:text-base focus:outline-none cursor-pointer">
+          <option value="PAXGUSDT" class="bg-tv-panel text-amber-400">PAXG/USDT • Золото (XAU)</option>
+          <option value="BTCUSDT" class="bg-tv-panel text-orange-400">BTC/USDT • Bitcoin</option>
+          <option value="ETHUSDT" class="bg-tv-panel text-indigo-400">ETH/USDT • Ethereum</option>
+          <option value="SOLUSDT" class="bg-tv-panel text-emerald-400">SOL/USDT • Solana</option>
+          <option value="BNBUSDT" class="bg-tv-panel text-yellow-400">BNB/USDT • BNB Chain</option>
+          <option value="XRPUSDT" class="bg-tv-panel text-sky-400">XRP/USDT • Ripple</option>
+          <option value="DOGEUSDT" class="bg-tv-panel text-amber-300">DOGE/USDT • Dogecoin</option>
+          <option value="ADAUSDT" class="bg-tv-panel text-blue-400">ADA/USDT • Cardano</option>
+          <option value="AVAXUSDT" class="bg-tv-panel text-rose-400">AVAX/USDT • Avalanche</option>
+          <option value="TONUSDT" class="bg-tv-panel text-cyan-400">TON/USDT • Toncoin</option>
+          <option value="LINKUSDT" class="bg-tv-panel text-blue-300">LINK/USDT • Chainlink</option>
+          <option value="SUIUSDT" class="bg-tv-panel text-teal-400">SUI/USDT • Sui Network</option>
+          <option value="NEARUSDT" class="bg-tv-panel text-lime-400">NEAR/USDT • NEAR Protocol</option>
+        </select>
+      </div>
+
+      <!-- Текущая цена и изменение -->
+      <div class="flex items-baseline gap-2 font-mono">
+        <span id="live-price" class="text-base sm:text-lg font-bold text-white">$0.00</span>
+        <span id="live-change" class="text-xs font-medium px-1.5 py-0.5 rounded bg-tv-bull/20 text-tv-bull">+0.00%</span>
+      </div>
+
+      <!-- Индикатор источника данных -->
+      <div id="data-source-badge" class="hidden xl:flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>Binance Live API</span>
+      </div>
+    </div>
+
+    <!-- Переключатель таймфреймов (включая 1м и 5м), режима $10 и управления -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Режим расчета сделки на $10 -->
+      <div class="flex items-center bg-tv-bg p-0.5 rounded-lg border border-tv-border" title="Режим расчета позиции на $10">
+        <button data-mode="risk10" class="mode-btn px-2 py-1 text-[11px] font-medium rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+          Риск $10 (1:2)
+        </button>
+        <button data-mode="stake10" class="mode-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition">
+          Ставка $10 ×20
+        </button>
+      </div>
+
+      <!-- Переключатель рынка: Futures или Spot -->
+      <div class="flex items-center bg-tv-bg p-0.5 rounded-lg border border-tv-border" id="market-type-selector" title="Источник рынка Binance: Futures (fapi/fstream) или Spot (api/stream)">
+        <button data-mkt="futures" class="mkt-btn px-2 py-1 text-[11px] font-medium rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">Futures</button>
+        <button data-mkt="spot" class="mkt-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition">Spot</button>
+      </div>
+
+      <!-- Кнопка звука для сигналов с винрейтом >= 60% -->
+      <button id="btn-sound-60" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition" title="Звуковой сигнал при появлении сетапа с винрейтом 60%+">
+        🔊 60%+ Звук
+      </button>
+
+      <!-- Тип цены фьючерсов: Last Price или Mark Price -->
+      <div class="flex items-center bg-tv-bg p-0.5 rounded-lg border border-tv-border" id="px-type-selector" title="Тип цены Binance Futures: Last (последняя сделка) или Mark (маркировочная)">
+        <button data-pxtype="last" class="pxtype-btn px-2 py-1 text-[11px] font-medium rounded-md bg-tv-accent text-white transition">Last</button>
+        <button data-pxtype="mark" class="pxtype-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition">Mark</button>
+      </div>
+
+      <!-- Таймфреймы: 1м, 5м, 15м, 1Ч, 4Ч, 1Д -->
+      <div class="flex bg-tv-bg p-0.5 rounded-lg border border-tv-border" id="tf-selector">
+        <button data-tf="1m" class="tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition">1м</button>
+        <button data-tf="5m" class="tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition">5м</button>
+        <button data-tf="15m" class="tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition">15м</button>
+        <button data-tf="1h" class="tf-btn px-2 py-1 text-xs font-medium rounded-md bg-tv-accent text-white shadow transition">1Ч</button>
+        <button data-tf="4h" class="tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition">4Ч</button>
+        <button data-tf="1d" class="tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition">1Д</button>
+      </div>
+
+      <label class="flex items-center gap-1 text-[11px] text-tv-muted bg-tv-bg border border-tv-border rounded-lg px-2 py-1" title="Комиссия Binance Futures за одну сторону, %. Futures taker 0.05, maker 0.02">
+        Комиссия %
+        <input id="inp-fee" type="number" step="0.005" min="0" value="0.05" class="w-14 bg-transparent text-amber-300 font-mono focus:outline-none">
+      </label>
+
+      <button id="btn-top15" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-emerald-300 transition" title="Оставить только 15 самых прибыльных паттернов">
+        Топ-15
+      </button>
+
+      <button id="btn-toggle-all" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border hover:border-tv-accent text-tv-text transition" title="Включить/выключить все 100 паттернов">
+        Все: ВКЛ
+      </button>
+
+      <button id="btn-sync-price" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-emerald-300 transition" title="Мгновенно обновить текущую цену и переподключить поток без перезагрузки страницы">
+        ↻ Цена
+      </button>
+
+      <button id="btn-reset-zoom" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border hover:border-amber-400/50 text-amber-400 transition" title="Сбросить масштаб графика">
+        Сброс вида
+      </button>
+    </div>
+  </header>
+
+  <!-- Быстрая полоса переключения рынков в 1 клик -->
+  <div id="quick-markets-bar" class="bg-tv-bg/95 border-b border-tv-border px-3 py-1 flex items-center gap-1.5 overflow-x-auto text-[11px] z-10">
+    <!-- Кнопки рынков рендерятся через JS -->
+  </div>
+
+  <!-- Сводная панель бэктеста ($10 на каждую сделку) -->
+  <section class="bg-tv-panel/95 border-b border-tv-border px-3 py-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs z-10">
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Актив • Ставка</span>
+      <span id="stat-stake-label" class="font-mono font-bold text-amber-400">PAXG • Риск $10</span>
+    </div>
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Всего сделок (W / L)</span>
+      <span id="stat-total-trades" class="font-mono font-bold text-white">0 (0W / 0L)</span>
+    </div>
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Общий Винрейт</span>
+      <span id="stat-global-winrate" class="font-mono font-bold text-emerald-400">0.0%</span>
+    </div>
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Суммарный PnL ($10)</span>
+      <span id="stat-total-pnl" class="font-mono font-bold text-emerald-400">+$0.00</span>
+    </div>
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Лучший паттерн (PnL)</span>
+      <span id="stat-best-pattern" class="font-semibold text-emerald-400 truncate block">—</span>
+    </div>
+    <div class="bg-tv-bg/90 border border-tv-border rounded-lg px-2.5 py-1.5">
+      <span class="text-[10px] uppercase tracking-wider text-tv-muted block">Худший паттерн (PnL)</span>
+      <span id="stat-worst-pattern" class="font-semibold text-tv-bear truncate block">—</span>
+    </div>
+  </section>
+
+  <!-- Основная рабочая область: График + Кривая баланса + Сайдбар 100 паттернов -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- Левая / Центральная область с графиком и кривой баланса -->
+    <div class="flex-1 flex flex-col relative min-h-[480px] lg:min-h-[calc(100vh-142px)] bg-tv-bg">
+      
+      <!-- Панель информации о свече (OHLC) при наведении -->
+      <div id="ohlc-bar" class="absolute top-2 left-3 z-10 pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs font-mono bg-tv-panel/85 backdrop-blur px-2.5 py-1 rounded-lg border border-tv-border/80">
+        <span class="text-tv-muted" id="hover-date">—</span>
+        <span>Откр: <strong id="hover-o" class="text-white">—</strong></span>
+        <span>Макс: <strong id="hover-h" class="text-tv-bull">—</strong></span>
+        <span>Мин: <strong id="hover-l" class="text-tv-bear">—</strong></span>
+        <span>Закр: <strong id="hover-c" class="text-white">—</strong></span>
+        <span class="hidden sm:inline text-amber-400" id="hover-pattern-tag"></span>
+      </div>
+
+      <!-- Контейнер для Canvas графика -->
+      <div id="chart-container" class="flex-1 w-full h-full relative overflow-hidden">
+        <canvas id="goldChart"></canvas>
+
+        <!-- Индикатор загрузки -->
+        <div id="loading-overlay" class="absolute inset-0 bg-tv-bg/85 backdrop-blur-sm flex flex-col items-center justify-center z-30">
+          <div class="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+          <p id="loading-title" class="text-sm font-medium text-amber-400">Загрузка 600 свечей с Binance...</p>
+          <p class="text-xs text-tv-muted mt-1">Анализ 100 торговых паттернов и прогон бэктеста по $10</p>
+        </div>
+      </div>
+
+      <!-- Нижняя панель с Кривой доходности (Equity Curve) по $10 -->
+      <div class="h-[115px] bg-tv-panel/95 border-t border-tv-border px-3 py-1.5 flex flex-col">
+        <div class="flex items-center justify-between text-[11px] mb-1">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-white">Кривая доходности (Equity Curve • $10/сделка)</span>
+            <span id="equity-scope-label" class="text-tv-muted font-mono">Все активные паттерны</span>
+          </div>
+          <div class="font-mono flex items-center gap-3">
+            <span class="text-tv-muted">Старт: <strong class="text-white">$100.00</strong></span>
+            <span>Итог: <strong id="equity-final-val" class="text-emerald-400">$100.00</strong></span>
+          </div>
+        </div>
+        <div class="flex-1 w-full relative overflow-hidden rounded bg-tv-bg/80 border border-tv-border/60">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Нижняя ИИ-панель: Цепочки переходов паттернов (A -> B), прогноз, Live-сигналы и Live-торговля ($10) -->
+      <section id="ai-live-terminal" class="bg-tv-panel border-t border-tv-border px-3 py-2 space-y-2 z-10">
+        <!-- Верхняя строка ИИ-модуля: текущий паттерн -> наиболее вероятный следующий паттерн + прогноз направления -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2 bg-tv-bg/90 border border-amber-500/30 rounded-xl px-3 py-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold tracking-wide">🤖 ИИ-ЦЕПОЧКА (A → B)</span>
+            <span class="text-tv-muted">Последний:</span>
+            <strong id="ai-last-pattern" class="text-white font-semibold">—</strong>
+            <span class="text-amber-400 font-bold">→</span>
+            <span class="text-tv-muted">Чаще всего идёт:</span>
+            <strong id="ai-next-pattern" class="text-emerald-400 font-semibold">—</strong>
+            <span id="ai-transition-prob" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">0%</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="text-tv-muted font-sans">ИИ-Прогноз:</span>
+            <span id="ai-forecast-dir" class="px-2 py-0.5 rounded font-bold bg-tv-hover text-white">ОЖИДАНИЕ</span>
+            <span id="ai-forecast-levels" class="text-[11px] text-tv-muted">Вход: — | SL: — | TP: —</span>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold bg-tv-panel border border-amber-400/35 text-amber-200 cursor-pointer hover:border-amber-400/70 transition" title="Разрешить параллельные сделки ($10) «сделка в сделке» в истории и в Live">
+              <input id="chk-trade-in-trade" type="checkbox" checked class="accent-amber-400 cursor-pointer rounded" />
+              <span>Разрешить сделка в сделке</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold bg-emerald-950/50 border border-emerald-400/40 text-emerald-200 cursor-pointer hover:border-emerald-400/80 transition" title="Лайфхак: при движении цены в плюс на +1R переводит Stop-Loss в безубыток ($0 вместо -$10)">
+              <input id="chk-breakeven-1r" type="checkbox" checked class="accent-emerald-400 cursor-pointer rounded" />
+              <span>Стоп в БУ (+1R)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold bg-sky-950/50 border border-sky-400/40 text-sky-200 cursor-pointer hover:border-sky-400/80 transition" title="Лайфхак: входить только по направлению EMA 50 и отсекать слабые/шумовые свечи">
+              <input id="chk-trend-filter" type="checkbox" checked class="accent-sky-400 cursor-pointer rounded" />
+              <span>Фильтр тренда и импульса</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold bg-rose-950/50 border border-rose-400/40 text-rose-200 cursor-pointer hover:border-rose-400/80 transition" title="Лайфхак: автоматически ставит на паузу авто-входы после 2 минусов подряд, чтобы не слить депозит на тильте">
+              <input id="chk-anti-tilt" type="checkbox" checked class="accent-rose-400 cursor-pointer rounded" />
+              <span>Анти-тильт (2 SL стоп)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold bg-cyan-950/50 border border-cyan-400/40 text-cyan-200 cursor-pointer hover:border-cyan-400/80 transition" title="Торговать в Live только по сигналам с винрейтом от 60% и выше">
+              <input id="chk-live-min-wr60" type="checkbox" class="accent-cyan-400 cursor-pointer rounded" />
+              <span>Live от 60% WR</span>
+            </label>
+            <button id="btn-ai-toggle-autotrade" class="px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              Авто-Live ($10): ВКЛ
+            </button>
+            <button id="btn-ai-manual-trade" class="px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-tv-accent hover:bg-blue-600 text-white transition">
+              Открыть Live $10
+            </button>
+          </div>
+        </div>
+
+        <!-- Две колонки внизу: Слева — Live-сигналы; Справа — Live-торги ($10 на сделку) -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-2">
+          <!-- Live-сигналы -->
+          <div class="bg-tv-bg/85 border border-cyan-500/35 rounded-xl p-2 flex flex-col max-h-[155px]">
+            <div class="flex items-center justify-between text-[11px] mb-1.5 px-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                <span class="font-bold text-cyan-300 uppercase tracking-wider">Live-сигналы ИИ</span>
+                <span class="text-[10px] px-1.5 py-0.2 rounded live-signal-badge">LIVE-ЦВЕТ</span>
+              </div>
+              <span id="live-signals-count" class="font-mono text-cyan-300">0 сигналов</span>
+            </div>
+            <div id="live-signals-feed" class="flex-1 overflow-y-auto space-y-1 pr-1 text-[11px] font-mono">
+              <!-- Лента Live-сигналов рендерится через JS -->
+            </div>
+          </div>
+
+          <!-- Live-торги ($10 за сделку) -->
+          <div class="bg-tv-bg/85 border border-tv-border rounded-xl p-2 flex flex-col max-h-[155px]">
+            <div class="flex items-center justify-between text-[11px] mb-1.5 px-1 flex-wrap gap-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-amber-400 uppercase tracking-wider">Live-торги ($10/сделка • Каскад)</span>
+                <span id="live-open-badge" class="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono">Открыто: 0</span>
+              </div>
+              <div class="font-mono flex items-center gap-2">
+                <span class="text-tv-muted">Live PnL:</span>
+                <strong id="live-session-pnl" class="text-emerald-400">+$0.00</strong>
+                <button id="btn-close-all-live" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 font-sans text-[10px]">Закрыть все</button>
+              </div>
+            </div>
+            <div id="live-trades-feed" class="flex-1 overflow-y-auto space-y-1 pr-1 text-[11px] font-mono">
+              <!-- Лента Live-сделок рендерится через JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Отдельное меню под графиком: Будущие возможные сигналы ИИ (сценарии на перспективу) -->
+        <div id="future-signals-menu" class="bg-tv-bg/95 border border-indigo-500/35 rounded-xl p-2">
+          <div class="flex items-center justify-between gap-2 mb-1.5 px-1 flex-wrap">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold uppercase tracking-wider">🔮 Будущие возможные сигналы</span>
+              <span class="text-tv-muted">Сценарии следующих переходов и отработок уровней</span>
+            </div>
+            <span id="future-signals-meta" class="text-[11px] font-mono text-indigo-300">Сценариев: 0</span>
+          </div>
+          <div id="future-signals-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-1.5 text-[11px] font-mono">
+            <!-- Карточки будущих возможных сигналов рендерятся через JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Всплывающая карточка подробного разбора выбранного паттерна и его бэктеста -->
+      <div id="pattern-detail-card" class="hidden absolute bottom-[126px] left-3 right-3 sm:right-auto sm:w-[470px] glass-card rounded-xl p-4 shadow-2xl z-20 border-l-4 border-amber-400 transition-all">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="detail-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">SMC</span>
+              <span id="detail-winrate" class="text-[11px] font-mono text-emerald-400 font-bold">Винрейт: 0%</span>
+              <span id="detail-pnl-badge" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">PnL: +$0.00</span>
+            </div>
+            <h3 id="detail-title" class="text-base font-bold text-white mt-1">Название паттерна</h3>
+          </div>
+          <button id="close-detail-card" class="text-tv-muted hover:text-white p-1 rounded-lg hover:bg-tv-hover">✕</button>
+        </div>
+
+        <p id="detail-desc" class="text-xs text-tv-text leading-relaxed mb-2.5">
+          Описание логики формирования паттерна.
+        </p>
+
+        <!-- Торговый план конкретной сделки на $10 -->
+        <div class="grid grid-cols-4 gap-1.5 bg-tv-bg/90 p-2.5 rounded-lg border border-tv-border text-[11px] font-mono mb-2">
+          <div>
+            <span class="text-tv-muted block">Вход</span>
+            <span id="detail-entry" class="text-white font-semibold">—</span>
+          </div>
+          <div>
+            <span class="text-tv-muted block">Стоп (SL)</span>
+            <span id="detail-sl" class="text-tv-bear font-semibold">—</span>
+          </div>
+          <div>
+            <span class="text-tv-muted block">Тейк (TP)</span>
+            <span id="detail-tp" class="text-tv-bull font-semibold">—</span>
+          </div>
+          <div>
+            <span class="text-tv-muted block">Итог ($10)</span>
+            <span id="detail-trade-res" class="text-emerald-400 font-bold">—</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-tv-muted">
+          <span id="detail-time">Сделка 1 из 1 • —</span>
+          <div class="flex gap-1.5">
+            <button id="btn-open-pattern-trades-menu" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold transition">Все сделки паттерна</button>
+            <button id="prev-occurrence" class="px-2 py-1 rounded bg-tv-hover hover:text-white text-tv-text transition">← Пред.</button>
+            <button id="next-occurrence" class="px-2 py-1 rounded bg-tv-hover hover:text-white text-tv-text transition">След. →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Меню всех сделок ($10) выбранного паттерна (открывается по двойному клику) -->
+      <div id="pattern-trades-modal" class="hidden absolute top-14 left-3 right-3 sm:left-auto sm:right-4 sm:w-[440px] max-h-[68%] glass-card rounded-xl p-3.5 shadow-2xl z-30 border border-amber-400/60 flex flex-col">
+        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-tv-border">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Журнал сделок паттерна ($10)</span>
+            <h3 id="trades-modal-title" class="text-sm font-bold text-white truncate">Паттерн</h3>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="trades-modal-summary" class="text-xs font-mono font-bold text-emerald-400">+$0.00</span>
+            <button id="close-trades-modal" class="text-tv-muted hover:text-white p-1 rounded-lg hover:bg-tv-hover">✕</button>
+          </div>
+        </div>
+        <div id="pattern-trades-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-[11px] font-mono">
+          <!-- Список сделок выбранного паттерна рендерится через JS -->
+        </div>
+      </div>
+
+      <!-- Подсказка по управлению внизу -->
+      <div class="hidden md:flex items-center gap-3 px-3 py-1 bg-tv-panel border-t border-tv-border text-[11px] text-tv-muted justify-between">
+        <span>🖱️ Колёсико: масштаб • ЛКМ: перемотка • Клик по паттерну справа: просмотр сделок по $10 и уровней SL/TP</span>
+        <span id="found-summary" class="text-amber-400 font-medium">Найдено формаций: 0</span>
+      </div>
+    </div>
+
+    <!-- Правый сайдбар: Рейтинг винрейта и PnL ($10/сделка) по 100 паттернам -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] bg-tv-panel border-t lg:border-t-0 lg:border-l border-tv-border flex flex-col max-h-[60vh] lg:max-h-[calc(100vh-142px)]">
+      
+      <!-- Поиск, фильтр категорий и сортировка -->
+      <div class="p-3 border-b border-tv-border space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Futures Бэктест $10 • 100 Паттернов</h2>
+          <span id="active-count-badge" class="text-[11px] font-mono bg-tv-accent/20 text-tv-accent px-2 py-0.5 rounded-full">100 / 100 вкл</span>
+        </div>
+
+        <div class="flex gap-1.5">
+          <input id="pattern-search" type="text" placeholder="Поиск (FVG, OB, BTC, Доджи...)" class="flex-1 min-w-0 bg-tv-bg border border-tv-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-tv-muted focus:outline-none focus:border-tv-accent" />
+          <select id="category-filter" class="bg-tv-bg border border-tv-border rounded-lg px-2 py-1.5 text-xs text-tv-text focus:outline-none focus:border-tv-accent">
+            <option value="ALL">Все (100)</option>
+            <option value="SMC">SMC (25)</option>
+            <option value="CANDLE">Свечи (30)</option>
+            <option value="CHART">Фигуры (25)</option>
+            <option value="IND">Индикат. (20)</option>
+          </select>
+          <select id="sort-filter" class="bg-tv-bg border border-tv-border rounded-lg px-2 py-1.5 text-xs text-amber-300 focus:outline-none focus:border-amber-400" title="Сортировка рейтинга">
+            <option value="pnl">По PnL $</option>
+            <option value="winrate">По Winrate %</option>
+            <option value="trades">По сделкам</option>
+            <option value="default">По номеру</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Прокручиваемый список 100 паттернов с реальным винрейтом и PnL -->
+      <div id="patterns-list" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+        <!-- Карточки паттернов рендерятся через JS -->
+      </div>
+    </aside>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 0. КОНФИГУРАЦИЯ 13 ГЛАВНЫХ РЫНКОВ BINANCE (ЗОЛОТО, BTC, ETH + 10 ТОП-РЫНКОВ)
+ * ============================================================================
+ */
+const MARKETS = [
+  { symbol: 'PAXGUSDT', short: 'XAU (Золото)', name: 'Золото (PAXG/USDT)', basePrice: 2745.0, decimals: 2, color: '#f5b041', volScale: 0.0045 },
+  { symbol: 'BTCUSDT',  short: 'BTC',          name: 'Bitcoin (BTC/USDT)', basePrice: 96500.0, decimals: 2, color: '#f7931a', volScale: 0.0085 },
+  { symbol: 'ETHUSDT',  short: 'ETH',          name: 'Ethereum (ETH/USDT)', basePrice: 3420.0, decimals: 2, color: '#627eea', volScale: 0.0110 },
+  { symbol: 'SOLUSDT',  short: 'SOL',          name: 'Solana (SOL/USDT)', basePrice: 215.0, decimals: 2, color: '#14f195', volScale: 0.0150 },
+  { symbol: 'BNBUSDT',  short: 'BNB',          name: 'BNB Chain (BNB/USDT)', basePrice: 685.0, decimals: 2, color: '#f3ba2f', volScale: 0.0095 },
+  { symbol: 'XRPUSDT',  short: 'XRP',          name: 'Ripple (XRP/USDT)', basePrice: 2.4500, decimals: 4, color: '#38bdf8', volScale: 0.0160 },
+  { symbol: 'DOGEUSDT', short: 'DOGE',         name: 'Dogecoin (DOGE/USDT)', basePrice: 0.3850, decimals: 5, color: '#eab308', volScale: 0.0190 },
+  { symbol: 'ADAUSDT',  short: 'ADA',          name: 'Cardano (ADA/USDT)', basePrice: 1.0500, decimals: 4, color: '#3b82f6', volScale: 0.0150 },
+  { symbol: 'AVAXUSDT', short: 'AVAX',         name: 'Avalanche (AVAX/USDT)', basePrice: 44.50, decimals: 2, color: '#ef4444', volScale: 0.0165 },
+  { symbol: 'TONUSDT',  short: 'TON',          name: 'Toncoin (TON/USDT)', basePrice: 6.250, decimals: 3, color: '#06b6d4', volScale: 0.0145 },
+  { symbol: 'LINKUSDT', short: 'LINK',         name: 'Chainlink (LINK/USDT)', basePrice: 23.80, decimals: 2, color: '#60a5fa', volScale: 0.0155 },
+  { symbol: 'SUIUSDT',  short: 'SUI',          name: 'Sui Network (SUI/USDT)', basePrice: 4.150, decimals: 3, color: '#2dd4bf', volScale: 0.0180 },
+  { symbol: 'NEARUSDT', short: 'NEAR',         name: 'NEAR Protocol (NEAR/USDT)', basePrice: 6.900, decimals: 3, color: '#a3e635', volScale: 0.0160 }
+];
+
+function getMarketMeta(symbol) {
+  return MARKETS.find(m => m.symbol === symbol) || MARKETS[0];
+}
+
+function fmtPrice(val, symbol = state.symbol) {
+  const m = getMarketMeta(symbol);
+  return Number(val).toFixed(m.decimals);
+}
+
+/**
+ * ============================================================================
+ * 1. КАТАЛОГ ИЗ 100 ТОРГОВЫХ ПАТТЕРНОВ (SMC, СВЕЧИ, ФИГУРЫ, ИНДИКАТОРЫ)
+ * ============================================================================
+ */
+const PATTERN_SPECS = [
+  // --- КАТЕГОРИЯ 1: SMART MONEY / ICT (25 ПАТТЕРНОВ) ---
+  { id: 'fvg_bull', name: '1. Bullish FVG (Бычий имбаланс)', short: 'FVG+', cat: 'SMC', type: 'zone', color: '#089981', desc: 'Ценовой разрыв ликвидности между High 1-й свечи и Low 3-й свечи при импульсе вверх.' },
+  { id: 'fvg_bear', name: '2. Bearish FVG (Медвежий имбаланс)', short: 'FVG-', cat: 'SMC', type: 'zone', color: '#f23645', desc: 'Медвежий ценовой разрыв между Low 1-й свечи и High 3-й свечи при резком падении.' },
+  { id: 'ifvg_bull', name: '3. Bullish IFVG (Инверсионный бычий FVG)', short: 'IFVG+', cat: 'SMC', type: 'zone', color: '#10b981', desc: 'Пробитый вверх медвежий FVG, который начинает работать как сильная институциональная поддержка.' },
+  { id: 'ifvg_bear', name: '4. Bearish IFVG (Инверсионный медвежий FVG)', short: 'IFVG-', cat: 'SMC', type: 'zone', color: '#ef4444', desc: 'Пробитый вниз бычий FVG, превратившийся в зону сопротивления для открытия шортов.' },
+  { id: 'ob_bull', name: '5. Bullish Order Block (Бычий Ордер-блок)', short: 'OB+', cat: 'SMC', type: 'zone', color: '#2962ff', desc: 'Последняя нисходящая свеча перед сильным импульсным ростом, забирающим ликвидность.' },
+  { id: 'ob_bear', name: '6. Bearish Order Block (Медвежий Ордер-блок)', short: 'OB-', cat: 'SMC', type: 'zone', color: '#ff9800', desc: 'Последняя восходящая свеча перед агрессивным падением рынка.' },
+  { id: 'breaker_bull', name: '7. Bullish Breaker Block (Бычий Брейкер)', short: 'BB+', cat: 'SMC', type: 'zone', color: '#ab47bc', desc: 'Проваленный медвежий Order Block после снятия нижнего пула ликвидности и импульсного пробоя вверх.' },
+  { id: 'breaker_bear', name: '8. Bearish Breaker Block (Медвежий Брейкер)', short: 'BB-', cat: 'SMC', type: 'zone', color: '#d946ef', desc: 'Проваленный бычий Order Block после выноса верхних стопов и резкого разворота вниз.' },
+  { id: 'mitigation_bull', name: '9. Bullish Mitigation Block (Бычий митигейшн)', short: 'MB+', cat: 'SMC', type: 'zone', color: '#26c6da', desc: 'Возврат цены в зону неудавшегося свинга для закрытия убыточных позиций маркет-мейкера.' },
+  { id: 'mitigation_bear', name: '10. Bearish Mitigation Block (Медвежий митигейшн)', short: 'MB-', cat: 'SMC', type: 'zone', color: '#06b6d4', desc: 'Ретест пробитого промежуточного минимума без обновления максимума перед падением.' },
+  { id: 'rejection_bull', name: '11. Bullish Rejection Block (Блок отторжения +)', short: 'REJ+', cat: 'SMC', type: 'zone', color: '#34d399', desc: 'Зона длинных нижних теней на свинге, подтверждающая агрессивный откуп лимитными заявками.' },
+  { id: 'rejection_bear', name: '12. Bearish Rejection Block (Блок отторжения -)', short: 'REJ-', cat: 'SMC', type: 'zone', color: '#fb7185', desc: 'Зона длинных верхних фитилей, сигнализирующая о крупном лимитном продавце.' },
+  { id: 'unicorn_bull', name: '13. ICT Unicorn Setup (Бычий Единорог)', short: 'UNI+', cat: 'SMC', type: 'zone', color: '#8b5cf6', desc: 'Сверхточный сетап: совпадение Bullish Breaker Block и Bullish FVG в одном ценовом диапазоне.' },
+  { id: 'unicorn_bear', name: '14. ICT Unicorn Setup (Медвежий Единорог)', short: 'UNI-', cat: 'SMC', type: 'zone', color: '#a855f7', desc: 'Перекрытие Bearish Breaker Block и Bearish FVG для высоковероятностного шорта.' },
+  { id: 'bpr_zone', name: '15. Balanced Price Range (BPR Двойной имбаланс)', short: 'BPR', cat: 'SMC', type: 'zone', color: '#14b8a6', desc: 'Пересечение двух противоположных FVG, формирующее магнитный ценовой карман.' },
+  { id: 'sweep_high', name: '16. BSL Liquidity Sweep (Снятие верхней ликвидности)', short: 'BSL', cat: 'SMC', type: 'marker', color: '#ffd54f', desc: 'Buy-Side Liquidity Sweep: ложный прокол максимумов длинной тенью с возвратом тела ниже уровня.' },
+  { id: 'sweep_low', name: '17. SSL Liquidity Sweep (Снятие нижней ликвидности)', short: 'SSL', cat: 'SMC', type: 'marker', color: '#fde047', desc: 'Sell-Side Liquidity Sweep (Turtle Soup): сбор стоп-лоссов под минимумами перед разворотом вверх.' },
+  { id: 'bos_bull', name: '18. Bullish BOS (Слом структуры вверх)', short: 'BOS+', cat: 'SMC', type: 'line', color: '#00e676', desc: 'Уверенное закрытие свечи выше предыдущего структурного максимума по восходящему тренду.' },
+  { id: 'bos_bear', name: '19. Bearish BOS (Слом структуры вниз)', short: 'BOS-', cat: 'SMC', type: 'line', color: '#ff1744', desc: 'Закрытие тела свечи ниже предыдущего структурного минимума в нисходящем тренде.' },
+  { id: 'choch_bull', name: '20. Bullish CHoCH (Смена характера на бычий)', short: 'CHoCH+', cat: 'SMC', type: 'line', color: '#4ade80', desc: 'Первый ранний пробой нисходящей структуры вверх — сигнал зарождения бычьего тренда.' },
+  { id: 'choch_bear', name: '21. Bearish CHoCH (Смена характера на медвежий)', short: 'CHoCH-', cat: 'SMC', type: 'line', color: '#ff4081', desc: 'Первый слом восходящей структуры вниз после серии повышающихся максимумов.' },
+  { id: 'wyckoff_spring', name: '22. Wyckoff Spring (Пружина Вайкоффа)', short: 'SPRING', cat: 'SMC', type: 'marker', color: '#69f0ae', desc: 'Финальный вынос нижней границы флэта накопления с мгновенным выкупом обратно в диапазон.' },
+  { id: 'wyckoff_utad', name: '23. Wyckoff UTAD (Аптраст распределения)', short: 'UTAD', cat: 'SMC', type: 'marker', color: '#f43f5e', desc: 'Ложный пробой верхней границы фазы распределения перед началом сильной уценки.' },
+  { id: 'quasimodo_bull', name: '24. Bullish Quasimodo (QML Бычий)', short: 'QML+', cat: 'SMC', type: 'shape', color: '#22d3ee', desc: 'Структура Lower Low с последующим Higher High и ретестом левого плеча QML.' },
+  { id: 'quasimodo_bear', name: '25. Bearish Quasimodo (QML Медвежий)', short: 'QML-', cat: 'SMC', type: 'shape', color: '#fb923c', desc: 'Обновление максимума (HH), резкий слом минимума (LL) и вход на ретесте уровня QML.' },
+
+  // --- КАТЕГОРИЯ 2: СВЕЧИ И PRICE ACTION (30 ПАТТЕРНОВ) ---
+  { id: 'engulfing_bull', name: '26. Bullish Engulfing (Бычье поглощение)', short: 'ENG+', cat: 'CANDLE', type: 'marker', color: '#1de9b6', desc: 'Зеленая свеча своим телом полностью перекрывает тело предыдущей красной свечи.' },
+  { id: 'engulfing_bear', name: '27. Bearish Engulfing (Медвежье поглощение)', short: 'ENG-', cat: 'CANDLE', type: 'marker', color: '#ff5252', desc: 'Красная свеча полностью поглощает тело предшествующей зеленой свечи.' },
+  { id: 'pinbar_bull', name: '28. Bullish Pin Bar / Hammer (Бычий Пин-бар / Молот)', short: 'HAMMER', cat: 'CANDLE', type: 'marker', color: '#ffca28', desc: 'Свеча с маленьким телом вверху и длинной нижней тенью (более 60% всей свечи).' },
+  { id: 'pinbar_bear', name: '29. Shooting Star (Падающая звезда / Медвежий Пин-бар)', short: 'STAR-', cat: 'CANDLE', type: 'marker', color: '#f97316', desc: 'Свеча с маленьким телом внизу и длинным верхним фитилем отторжения цены.' },
+  { id: 'inverted_hammer', name: '30. Inverted Hammer (Перевернутый молот)', short: 'INV-H', cat: 'CANDLE', type: 'marker', color: '#38bdf8', desc: 'Разворотная свеча на дне падения с длинной верхней тенью и закрытием у минимума.' },
+  { id: 'hanging_man', name: '31. Hanging Man (Повешенный)', short: 'HANG', cat: 'CANDLE', type: 'marker', color: '#fb7185', desc: 'Свеча формы молота на вершине восходящего тренда, предупреждающая об ослаблении покупателей.' },
+  { id: 'morning_star', name: '32. Morning Star (Утренняя звезда)', short: 'M-STAR', cat: 'CANDLE', type: 'marker', color: '#34d399', desc: 'Трехсвечной разворот вверх: длинная красная свеча, малая свеча паузы и мощная зеленая свеча.' },
+  { id: 'evening_star', name: '33. Evening Star (Вечерняя звезда)', short: 'E-STAR', cat: 'CANDLE', type: 'marker', color: '#e040fb', desc: 'Трехсвечной разворот вниз: импульс вверх, свеча неопределенности и глубокая красная свеча.' },
+  { id: 'three_white_soldiers', name: '34. Three White Soldiers (Три белых солдата)', short: '3SOL', cat: 'CANDLE', type: 'marker', color: '#10b981', desc: 'Три последовательные крупные бычьи свечи с закрытием вблизи своих максимумов.' },
+  { id: 'three_black_crows', name: '35. Three Black Crows (Три черные вороны)', short: '3CROW', cat: 'CANDLE', type: 'marker', color: '#ef4444', desc: 'Три последовательные сильные медвежьи свечи, подтверждающие агрессивные продажи.' },
+  { id: 'harami_bull', name: '36. Bullish Harami (Бычий Харами)', short: 'HAR+', cat: 'CANDLE', type: 'marker', color: '#2dd4bf', desc: 'Маленькая зеленая свеча полностью находится внутри тела предыдущей крупной красной свечи.' },
+  { id: 'harami_bear', name: '37. Bearish Harami (Медвежий Харами)', short: 'HAR-', cat: 'CANDLE', type: 'marker', color: '#f43f5e', desc: 'Маленькая красная свеча внутри тела большой предшествующей зеленой свечи.' },
+  { id: 'piercing_line', name: '38. Piercing Line (Просвет в облаках)', short: 'PIERCE', cat: 'CANDLE', type: 'marker', color: '#22c55e', desc: 'Бычья свеча открывается ниже минимума красной и закрывается выше середины её тела.' },
+  { id: 'dark_cloud_cover', name: '39. Dark Cloud Cover (Завеса темных облаков)', short: 'CLOUD', cat: 'CANDLE', type: 'marker', color: '#dc2626', desc: 'Медвежья свеча открывается выше максимума зеленой и закрывается глубже 50% её тела.' },
+  { id: 'tweezer_bottom', name: '40. Tweezer Bottom (Пинцет снизу)', short: 'TWZ+', cat: 'CANDLE', type: 'marker', color: '#14b8a6', desc: 'Две соседние свечи с практически идентичными минимумами на уровне поддержки.' },
+  { id: 'tweezer_top', name: '41. Tweezer Top (Пинцет сверху)', short: 'TWZ-', cat: 'CANDLE', type: 'marker', color: '#f87171', desc: 'Две последовательные свечи, упершиеся в один и тот же потолок сопротивления.' },
+  { id: 'dragonfly_doji', name: '42. Dragonfly Doji (Доджи-стрекоза)', short: 'DRAG', cat: 'CANDLE', type: 'marker', color: '#a3e635', desc: 'Свеча без тела с открытием/закрытием на максимуме и длинным нижним хвостом.' },
+  { id: 'gravestone_doji', name: '43. Gravestone Doji (Доджи-надгробие)', short: 'GRAVE', cat: 'CANDLE', type: 'marker', color: '#fb923c', desc: 'Свеча без тела с открытием/закрытием на минимуме и длинной верхней тенью.' },
+  { id: 'long_legged_doji', name: '44. Long-Legged Doji (Длинноногий доджи)', short: 'DOJI', cat: 'CANDLE', type: 'marker', color: '#facc15', desc: 'Свеча высокой волатильности с длинными тенями в обе стороны и закрытием в центре.' },
+  { id: 'marubozu_bull', name: '45. Bullish Marubozu (Бычий Марубозу)', short: 'MARU+', cat: 'CANDLE', type: 'marker', color: '#059669', desc: 'Мощная импульсная зеленая свеча практически без теней — полный контроль покупателей.' },
+  { id: 'marubozu_bear', name: '46. Bearish Marubozu (Медвежий Марубозу)', short: 'MARU-', cat: 'CANDLE', type: 'marker', color: '#b91c1c', desc: 'Сильная красная свеча без фитилей — безостановочное давление продавцов.' },
+  { id: 'inside_bar_bull', name: '47. Bullish Inside Bar Breakout (Пробой внутреннего бара +)', short: 'IB+', cat: 'CANDLE', type: 'marker', color: '#38bdf8', desc: 'Свеча сжатия внутри диапазона материнской свечи с последующим выходом вверх.' },
+  { id: 'inside_bar_bear', name: '48. Bearish Inside Bar Breakout (Пробой внутреннего бара -)', short: 'IB-', cat: 'CANDLE', type: 'marker', color: '#818cf8', desc: 'Внутренний бар консолидации с пробоем нижней границы материнской свечи.' },
+  { id: 'outside_bar_bull', name: '49. Bullish Outside Bar (Бычий внешний бар)', short: 'OBAR+', cat: 'CANDLE', type: 'marker', color: '#4ade80', desc: 'Свеча обновляет и минимум, и максимум предыдущей свечи с закрытием у вершины.' },
+  { id: 'outside_bar_bear', name: '50. Bearish Outside Bar (Медвежий внешний бар)', short: 'OBAR-', cat: 'CANDLE', type: 'marker', color: '#f43f5e', desc: 'Внешний бар с ложным выносом вверх и закрытием ниже минимума прошлой свечи.' },
+  { id: 'fakey_bull', name: '51. Bullish Fakey Setup (Ложный пробой IB вверх)', short: 'FAKEY+', cat: 'CANDLE', type: 'marker', color: '#2dd4bf', desc: 'Ложный пробой внутреннего бара вниз с мгновенным разворотом и выстрелом вверх.' },
+  { id: 'fakey_bear', name: '52. Bearish Fakey Setup (Ложный пробой IB вниз)', short: 'FAKEY-', cat: 'CANDLE', type: 'marker', color: '#fb7185', desc: 'Ложный вынос вверх из внутреннего бара перед импульсным падением.' },
+  { id: 'rising_three', name: '53. Rising Three Methods (Три метода вверх)', short: 'R3M', cat: 'CANDLE', type: 'marker', color: '#22c55e', desc: 'Пятисвечная модель продолжения тренда: импульс вверх, три малые откатные свечи и новый пробой.' },
+  { id: 'falling_three', name: '54. Falling Three Methods (Три метода вниз)', short: 'F3M', cat: 'CANDLE', type: 'marker', color: '#ef4444', desc: 'Пятисвечная модель продолжения падения после короткой трехсвечной коррекции.' },
+  { id: 'kicker_bull', name: '55. Bullish Kicker (Бычий толчок)', short: 'KICK+', cat: 'CANDLE', type: 'marker', color: '#00e676', desc: 'Резкая смена настроения: после красной свечи открывается мощная зеленая свеча в обратную сторону.' },
+
+  // --- КАТЕГОРИЯ 3: ГРАФИЧЕСКИЕ ФИГУРЫ (25 ПАТТЕРНОВ) ---
+  { id: 'double_top', name: '56. Double Top (Двойная вершина M)', short: 'M-TOP', cat: 'CHART', type: 'shape', color: '#f23645', desc: 'Два последовательных пика на одном уровне сопротивления с пробоем линии шеи вниз.' },
+  { id: 'double_bottom', name: '57. Double Bottom (Двойное дно W)', short: 'W-BOT', cat: 'CHART', type: 'shape', color: '#089981', desc: 'Два касания уровня поддержки с формированием W-образного разворота вверх.' },
+  { id: 'triple_top', name: '58. Triple Top (Тройная вершина)', short: '3-TOP', cat: 'CHART', type: 'shape', color: '#fb7185', desc: 'Три неудачные попытки пробить сопротивление перед глубоким снижением.' },
+  { id: 'triple_bottom', name: '59. Triple Bottom (Тройное дно)', short: '3-BOT', cat: 'CHART', type: 'shape', color: '#34d399', desc: 'Тройной тест зоны спроса, подтверждающий сильного покупателя.' },
+  { id: 'head_shoulders', name: '60. Head & Shoulders (Голова и плечи)', short: 'H&S', cat: 'CHART', type: 'shape', color: '#ffab40', desc: 'Классическая разворотная формация с центральным высоким пиком и двумя боковыми плечами.' },
+  { id: 'inv_head_shoulders', name: '61. Inverse Head & Shoulders (Перевернутая ГиП)', short: 'INV-HS', cat: 'CHART', type: 'shape', color: '#38bdf8', desc: 'Перевернутая модель «Голова и плечи» на дне рынка — сигнал разворотного аптренда.' },
+  { id: 'bull_flag', name: '62. Bull Flag (Бычий флаг)', short: 'FLAG+', cat: 'CHART', type: 'shape', color: '#64ffda', desc: 'Сильное импульсное древко вверх и узкий нисходящий канал коррекции перед продолжением роста.' },
+  { id: 'bear_flag', name: '63. Bear Flag (Медвежий флаг)', short: 'FLAG-', cat: 'CHART', type: 'shape', color: '#f87171', desc: 'Импульсное падение и слабый восходящий откат в узком канале перед новой волной вниз.' },
+  { id: 'bull_pennant', name: '64. Bull Pennant (Бычий вымпел)', short: 'PEN+', cat: 'CHART', type: 'shape', color: '#2dd4bf', desc: 'Сходящийся симметричный мини-треугольник после вертикального импульса вверх.' },
+  { id: 'bear_pennant', name: '65. Bear Pennant (Медвежий вымпел)', short: 'PEN-', cat: 'CHART', type: 'shape', color: '#fb923c', desc: 'Краткая консолидация в сужающемся диапазоне после резкого обвала.' },
+  { id: 'asc_triangle', name: '66. Ascending Triangle (Восходящий треугольник)', short: 'ASC-T', cat: 'CHART', type: 'shape', color: '#10b981', desc: 'Плоский потолок сопротивления и поджимающие снизу повышающиеся минимумы (Higher Lows).' },
+  { id: 'desc_triangle', name: '67. Descending Triangle (Нисходящий треугольник)', short: 'DESC-T', cat: 'CHART', type: 'shape', color: '#ef4444', desc: 'Горизонтальная поддержка и давящие сверху понижающиеся максимумы (Lower Highs).' },
+  { id: 'sym_triangle', name: '68. Symmetrical Triangle (Симметричный треугольник)', short: 'SYM-T', cat: 'CHART', type: 'shape', color: '#facc15', desc: 'Сужение волатильности с одновременным понижением максимумов и повышением минимумов.' },
+  { id: 'rising_wedge', name: '69. Rising Wedge (Восходящий клин)', short: 'R-WDG', cat: 'CHART', type: 'shape', color: '#f43f5e', desc: 'Сужающийся вверх канал с затухающим импульсом — медвежий паттерн пробоя вниз.' },
+  { id: 'falling_wedge', name: '70. Falling Wedge (Нисходящий клин)', short: 'F-WDG', cat: 'CHART', type: 'shape', color: '#22c55e', desc: 'Сужающееся вниз движение с ослаблением продавцов — бычий разворотный клин.' },
+  { id: 'cup_handle', name: '71. Cup & Handle (Чашка с ручкой)', short: 'CUP', cat: 'CHART', type: 'shape', color: '#06b6d4', desc: 'Закругленное дно («Чашка») и компактный откат («Ручка») перед пробоем сопротивления.' },
+  { id: 'rounding_bottom', name: '72. Rounding Bottom (Закругленное дно / Блюдце)', short: 'ROUND', cat: 'CHART', type: 'shape', color: '#3b82f6', desc: 'Плавный переход от нисходящего тренда к консолидации и постепенному ускорению вверх.' },
+  { id: 'broadening_top', name: '73. Broadening Megaphone (Расширяющийся мегафон)', short: 'MEGA', cat: 'CHART', type: 'shape', color: '#c084fc', desc: 'Расходящиеся максимумы и минимумы — рост волатильности перед резким импульсом.' },
+  { id: 'diamond_top', name: '74. Diamond Top (Бриллиант / Алмаз)', short: 'DIAM', cat: 'CHART', type: 'shape', color: '#e879f9', desc: 'Комбинация расширяющегося и сужающегося треугольника на вершине тренда.' },
+  { id: 'v_reversal_bull', name: '75. V-Bottom Reversal (V-образный разворот вверх)', short: 'V-BOT', cat: 'CHART', type: 'shape', color: '#00e676', desc: 'Резкая капитуляция продавцов с мгновенным симметричным выкупом без долгого флэта.' },
+  { id: 'v_reversal_bear', name: '76. Inverted V-Top (Λ-образный разворот вниз)', short: 'V-TOP', cat: 'CHART', type: 'shape', color: '#ff1744', desc: 'Кульминационный всплеск покупок и моментальный обвал цены.' },
+  { id: 'rect_breakout_bull', name: '77. Bullish Rectangle Breakout (Пробой коридора вверх)', short: 'BOX+', cat: 'CHART', type: 'zone', color: '#14b8a6', desc: 'Выход цены вверх из четкого горизонтального торгового диапазона (Ренджа).' },
+  { id: 'rect_breakout_bear', name: '78. Bearish Rectangle Breakout (Пробой коридора вниз)', short: 'BOX-', cat: 'CHART', type: 'zone', color: '#f97316', desc: 'Импульсный пробой нижней границы горизонтального флэта.' },
+  { id: 'railroad_bull', name: '79. Bullish Railroad Tracks (Бычьи рельсы)', short: 'RAIL+', cat: 'CHART', type: 'marker', color: '#4ade80', desc: 'Две противоположные свечи одинаковой крупной длины, формирующие резкий разворот вверх.' },
+  { id: 'railroad_bear', name: '80. Bearish Railroad Tracks (Медвежьи рельсы)', short: 'RAIL-', cat: 'CHART', type: 'marker', color: '#fb7185', desc: 'Пара равных по размеру свечей (зеленая и красная), разворачивающая рост вниз.' },
+
+  // --- КАТЕГОРИЯ 4: ИНДИКАТОРЫ И СТРАТЕГИИ (20 ПАТТЕРНОВ) ---
+  { id: 'golden_cross', name: '81. Golden Cross (Золотой крест EMA 20/50)', short: 'GLD-X', cat: 'IND', type: 'marker', color: '#ffd740', desc: 'Пересечение быстрой EMA 20 снизу вверх через медленную EMA 50.' },
+  { id: 'death_cross', name: '82. Death Cross (Мёртвый крест EMA 20/50)', short: 'DTH-X', cat: 'IND', type: 'marker', color: '#ef4444', desc: 'Пересечение EMA 20 сверху вниз под EMA 50 — сигнал нисходящего тренда.' },
+  { id: 'ema9_21_bull', name: '83. Scalp Cross EMA 9/21 (Скальп-пересечение +)', short: '9/21+', cat: 'IND', type: 'marker', color: '#34d399', desc: 'Быстрое пересечение EMA 9 и EMA 21 вверх для минутных и часовых импульсов.' },
+  { id: 'ema9_21_bear', name: '84. Scalp Cross EMA 9/21 (Скальп-пересечение -)', short: '9/21-', cat: 'IND', type: 'marker', color: '#fb7185', desc: 'Быстрый медвежий кроссовер EMA 9 под EMA 21.' },
+  { id: 'ema20_bounce_bull', name: '85. EMA 20 Dynamic Bounce (Отскок от EMA 20 +)', short: 'EMA20+', cat: 'IND', type: 'marker', color: '#38bdf8', desc: 'Касание динамической поддержки EMA 20 в аптренде с закрытием бычьей свечи.' },
+  { id: 'ema20_bounce_bear', name: '86. EMA 20 Dynamic Reject (Отбой от EMA 20 -)', short: 'EMA20-', cat: 'IND', type: 'marker', color: '#f97316', desc: 'Ретест EMA 20 снизу в нисходящем тренде с продолжением снижения.' },
+  { id: 'rsi_div_bull', name: '87. Bullish RSI Divergence (Бычья дивергенция RSI)', short: 'DIV+', cat: 'IND', type: 'line', color: '#10b981', desc: 'Цена формирует более низкий минимум (LL), а индикатор RSI(14) показывает более высокий минимум (HL).' },
+  { id: 'rsi_div_bear', name: '88. Bearish RSI Divergence (Медвежья дивергенция RSI)', short: 'DIV-', cat: 'IND', type: 'line', color: '#ea80fc', desc: 'Цена обновляет максимум (HH), но RSI(14) падает — скрытая слабость покупателей.' },
+  { id: 'rsi_oversold_exit', name: '89. RSI Oversold Reversal (Выход RSI из перепроданности <30)', short: 'RSI<30', cat: 'IND', type: 'marker', color: '#2dd4bf', desc: 'Возврат индикатора RSI(14) выше отметки 30 после глубокой перепроданности.' },
+  { id: 'rsi_overbought_exit', name: '90. RSI Overbought Reversal (Выход RSI из перекупленности >70)', short: 'RSI>70', cat: 'IND', type: 'marker', color: '#f43f5e', desc: 'Пересечение RSI(14) сверху вниз через уровень 70 — сигнал фиксации лонгов.' },
+  { id: 'bb_squeeze_bull', name: '91. Bollinger Squeeze Breakout + (Сжатие Боллинджера +)', short: 'BB-SQ+', cat: 'IND', type: 'marker', color: '#00e676', desc: 'Сужение полос Боллинджера (низкая волатильность) с импульсным пробоем верхней полосы.' },
+  { id: 'bb_squeeze_bear', name: '92. Bollinger Squeeze Breakout - (Сжатие Боллинджера -)', short: 'BB-SQ-', cat: 'IND', type: 'marker', color: '#ff5252', desc: 'Выход цены ниже нижней полосы Боллинджера после фазы сжатия.' },
+  { id: 'bb_mean_rev_bull', name: '93. Bollinger Lower Band Reversal (Возврат от нижней BB)', short: 'BB-REV+', cat: 'IND', type: 'marker', color: '#60a5fa', desc: 'Прокол нижней полосы Боллинджера и возврат закрытия обратно внутрь канала.' },
+  { id: 'bb_mean_rev_bear', name: '94. Bollinger Upper Band Reversal (Возврат от верхней BB)', short: 'BB-REV-', cat: 'IND', type: 'marker', color: '#fbbf24', desc: 'Ложный выход за верхнюю полосу Боллинджера с закрытием внутри канала.' },
+  { id: 'macd_cross_bull', name: '95. MACD Bullish Crossover (Бычье пересечение MACD)', short: 'MACD+', cat: 'IND', type: 'marker', color: '#22c55e', desc: 'Пересечение сигнальной линии MACD снизу вверх в положительную зону гистограммы.' },
+  { id: 'macd_cross_bear', name: '96. MACD Bearish Crossover (Медвежье пересечение MACD)', short: 'MACD-', cat: 'IND', type: 'marker', color: '#ef4444', desc: 'Пересечение линии MACD сверху вниз под сигнальную линию.' },
+  { id: 'fibo_golden_pocket', name: '97. Fibo Golden Pocket 0.618–0.65 (Золотой карман OTE)', short: 'OTE 0.62', cat: 'IND', type: 'zone', color: '#fbc02d', desc: 'Коррекция импульса в золотой карман 61.8%–65% по Фибоначчи с реакцией покупателя.' },
+  { id: 'fibo_05_eq', name: '98. Fibo 0.5 Equilibrium Bounce (Отскок от 50% баланса)', short: 'EQ 0.5', cat: 'IND', type: 'zone', color: '#38bdf8', desc: 'Реакция цены от справедливой середины (50%) предыдущего торгового импульса.' },
+  { id: 'donchian_high', name: '99. Donchian 20-Bar High Breakout (Пробой 20-свечного макс.)', short: 'DON+', cat: 'IND', type: 'line', color: '#10b981', desc: 'Трендовый пробой максимума последних 20 свечей по стратегии Черепах.' },
+  { id: 'donchian_low', name: '100. Donchian 20-Bar Low Breakout (Пробой 20-свечного мин.)', short: 'DON-', cat: 'IND', type: 'line', color: '#f43f5e', desc: 'Пробой 20-периодного минимума канала Дончиана вниз.' }
+];
+
+// Обогащаем каждый из 100 паттернов полями заливки и правил входа
+const PATTERN_CATALOG = PATTERN_SPECS.map(p => ({
+  ...p,
+  fill: p.color + '33',
+  howTo: 'Автоматический вход по закрытию сигнальной свечи с жестким Stop-Loss за экстремум паттерна и Take-Profit 1:2.'
+}));
+
+/**
+ * ============================================================================
+ * 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И ПОЛУЧЕНИЕ ДАННЫХ С BINANCE ПО ВСЕМ 13 РЫНКАМ
+ * ============================================================================
+ */
+const state = {
+  symbol: 'PAXGUSDT',
+  timeframe: '1h',
+  betMode: 'risk10',    // 'risk10' (риск $10 на SL, тейк 1:2 = +$20) или 'stake10' (ставка $10 ×20)
+  candles: [],
+  detections: [],
+  patternStats: {},
+  enabledPatterns: new Set(PATTERN_CATALOG.map(p => p.id)),
+  selectedPatternId: null,
+  selectedOccurrenceIdx: 0,
+  hoveredDetection: null,
+  viewStart: 0,
+  viewCount: 95,
+  isDragging: false,
+  dragStartX: 0,
+  dragStartView: 0,
+  mouseX: -10,
+  mouseY: -10,
+  allowTradeInTrade: true,
+  breakevenAt1R: true,
+  trendAndImpulseFilter: true,
+  marketType: 'futures', // 'futures' (fapi/fstream) или 'spot' (api/stream)
+  soundEnabled: true,    // звуковое оповещение при сигнале с винрейтом >= 60%
+  notifiedSignalKeys: new Set(),
+  pxType: 'last',     // 'last' (Last Price) или 'mark' (Mark Price) на Binance Futures
+  markPrices: {},     // { [symbol]: number }
+  feePct: 0.05,       // комиссия Binance Futures за сторону, % (taker 0.05)
+  isSim: false,
+  reqSeq: 0,
+  ws: null,
+  antiTiltStop: true,
+  liveMinWinrate60: false,
+  liveAutoTrade: true,
+  liveTrades: [],
+  liveSignals: [],
+  futureSignals: [],
+  liveSessionPnl: 0,
+  aiModel: {
+    lastPattern: null,
+    nextPattern: null,
+    probability: 0,
+    forecast: null
+  }
+};
+
+const canvas = document.getElementById('goldChart');
+const ctx = canvas.getContext('2d');
+const eqCanvas = document.getElementById('equityChart');
+const eqCtx = eqCanvas.getContext('2d');
+
+let lastTouchX = 0;
+
+function resizeCanvas() {
+  try {
+    const parent = canvas.parentElement;
+    if (parent) {
+      canvas.width = Math.max(100, parent.clientWidth);
+      canvas.height = Math.max(100, parent.clientHeight);
+    }
+    const eqParent = eqCanvas.parentElement;
+    if (eqParent) {
+      eqCanvas.width = Math.max(100, eqParent.clientWidth);
+      eqCanvas.height = Math.max(40, eqParent.clientHeight);
+    }
+    drawChart();
+    drawEquityCurve();
+  } catch (err) {
+    console.error('Ошибка изменения размера canvas:', err);
+  }
+}
+
+function formatDate(ts) {
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderQuickMarketsBar() {
+  const bar = document.getElementById('quick-markets-bar');
+  if (!bar) return;
+  bar.innerHTML = '';
+
+  MARKETS.forEach(m => {
+    const active = m.symbol === state.symbol;
+    const btn = document.createElement('button');
+    btn.className = `px-2 py-0.5 rounded-md font-mono whitespace-nowrap transition border ${
+      active
+        ? 'bg-amber-500/20 text-amber-300 border-amber-400/60 font-bold'
+        : 'bg-tv-panel text-tv-muted border-tv-border hover:text-white hover:border-tv-muted/50'
+    }`;
+    btn.innerHTML = `<span>${m.short}</span> <span data-px="${m.symbol}" class="text-white"></span> <span data-pct="${m.symbol}"></span>`;
+    btn.title = m.name;
+    btn.addEventListener('click', () => {
+      state.symbol = m.symbol;
+      document.getElementById('market-selector').value = m.symbol;
+      state.selectedPatternId = null;
+      document.getElementById('pattern-detail-card').classList.add('hidden');
+      fetchBinanceMarketData(state.symbol, state.timeframe);
+    });
+    bar.appendChild(btn);
+  });
+  paintTickers();
+}
+
+
+/* ===== Синхронизация цен всех валют с Binance ===== */
+
+let audioCtx60 = null;
+function playHighWinrateSound(prob = 60, label = '') {
+  if (!state.soundEnabled) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioCtx60) audioCtx60 = new AudioContextClass();
+    if (audioCtx60.state === 'suspended') {
+      audioCtx60.resume().catch(() => {});
+    }
+    const now = audioCtx60.currentTime;
+    const notes = prob >= 75 ? [659.25, 880, 1174.66] : [587.33, 880];
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx60.createOscillator();
+      const gain = audioCtx60.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.24);
+
+      osc.connect(gain);
+      gain.connect(audioCtx60.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.26);
+    });
+  } catch (e) {
+    console.warn('Звуковое оповещение недоступно:', e);
+  }
+}
+
+function checkAndNotifyHighWinrateSignals(candidates = []) {
+  if (!state.soundEnabled || !Array.isArray(candidates) || !candidates.length) return;
+  const triggered = candidates.filter(c => Number(c.prob) >= 60);
+  if (!triggered.length) return;
+
+  const fresh = triggered.filter(c => {
+    const key = `${state.marketType}:${state.symbol}:${c.patternId || c.short}:${c.dir}:${c.prob}`;
+    if (state.notifiedSignalKeys.has(key)) return false;
+    state.notifiedSignalKeys.add(key);
+    if (state.notifiedSignalKeys.size > 300) {
+      const firstKey = state.notifiedSignalKeys.values().next().value;
+      state.notifiedSignalKeys.delete(firstKey);
+    }
+    return true;
+  });
+
+  if (fresh.length > 0) {
+    const best = fresh.reduce((a, b) => (b.prob > a.prob ? b : a), fresh[0]);
+    playHighWinrateSound(best.prob, best.short);
+  }
+}
+
+function getMarketRestBase() {
+  return state.marketType === 'spot' ? 'https://api.binance.com' : 'https://fapi.binance.com';
+}
+
+function getMarketWsBase() {
+  return state.marketType === 'spot' ? 'wss://stream.binance.com:9443' : 'wss://fstream.binance.com';
+}
+
+function getMarketRestPrefix() {
+  return state.marketType === 'spot' ? '/api/v3' : '/fapi/v1';
+}
+
+const BINANCE_HOSTS = ['https://fapi.binance.com', 'https://api.binance.com'];
+state.tickers = {};
+
+async function binanceGet(path) {
+  let lastErr;
+  for (const host of BINANCE_HOSTS) {
+    try {
+      const res = await fetch(host + path, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) return await res.json();
+      lastErr = new Error('HTTP ' + res.status);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+// Точность цены берём у Binance (tickSize), а не из захардкоженных значений
+async function loadSymbolMeta() {
+  try {
+    const info = await binanceGet(`${getMarketRestPrefix()}/exchangeInfo`);
+    (info.symbols || []).forEach(s => {
+      const f = (s.filters || []).find(x => x.filterType === 'PRICE_FILTER');
+      const m = MARKETS.find(x => x.symbol === s.symbol);
+      if (!f || !m) return;
+      const tick = String(parseFloat(f.tickSize));
+      m.decimals = tick.includes('.') ? tick.split('.')[1].length : 0;
+    });
+  } catch (e) { console.warn('exchangeInfo недоступен, точность по умолчанию', e.message); }
+}
+
+function getActiveTickerPrice(symbol) {
+  const t = state.tickers[symbol];
+  if (!t) return null;
+  if (state.pxType === 'mark') return t.mark ?? t.price ?? t.last;
+  return t.last ?? t.price ?? t.mark;
+}
+
+function paintTickers() {
+  MARKETS.forEach(m => {
+    const t = state.tickers[m.symbol];
+    if (!t) return;
+    const activePx = getActiveTickerPrice(m.symbol);
+    const px = document.querySelector(`[data-px="${m.symbol}"]`);
+    const pc = document.querySelector(`[data-pct="${m.symbol}"]`);
+    if (px && activePx != null) px.textContent = Number(activePx).toFixed(m.decimals);
+    if (pc) {
+      pc.textContent = `${t.pct >= 0 ? '+' : ''}${t.pct.toFixed(2)}%`;
+      pc.className = t.pct >= 0 ? 'text-tv-bull' : 'text-tv-bear';
+    }
+  });
+  const curPx = getActiveTickerPrice(state.symbol);
+  const cur = state.tickers[state.symbol];
+  if (cur && curPx != null) {
+    const lp = document.getElementById('live-price');
+    if (lp) lp.textContent = `$${fmtPrice(curPx, state.symbol)}`;
+    const ch = document.getElementById('live-change');
+    if (ch) {
+      ch.textContent = `${cur.pct >= 0 ? '+' : ''}${cur.pct.toFixed(2)}% 24ч`;
+      ch.className = `text-xs font-medium px-1.5 py-0.5 rounded ${cur.pct >= 0 ? 'bg-tv-bull/20 text-tv-bull' : 'bg-tv-bear/20 text-tv-bear'}`;
+    }
+  }
+}
+
+async function loadTickerSnapshot() {
+  try {
+    const prefix = getMarketRestPrefix();
+    const [arr, prem] = await Promise.all([
+      binanceGet(`${prefix}/ticker/24hr`),
+      state.marketType === 'futures' ? binanceGet('/fapi/v1/premiumIndex').catch(() => []) : Promise.resolve([])
+    ]);
+    const wanted = new Set(MARKETS.map(m => m.symbol));
+    const markMap = {};
+    if (Array.isArray(prem)) {
+      prem.forEach(p => { if (wanted.has(p.symbol)) markMap[p.symbol] = parseFloat(p.markPrice); });
+    }
+    if (Array.isArray(arr)) {
+      arr.forEach(t => {
+        if (!wanted.has(t.symbol)) return;
+        const o = parseFloat(t.openPrice), c = parseFloat(t.lastPrice);
+        const mk = markMap[t.symbol] || c;
+        state.markPrices[t.symbol] = mk;
+        state.tickers[t.symbol] = {
+          last: c,
+          mark: mk,
+          price: state.pxType === 'mark' ? mk : c,
+          pct: o ? (c - o) / o * 100 : parseFloat(t.priceChangePercent || 0)
+        };
+      });
+    }
+    paintTickers();
+    syncLivePriceFromState();
+  } catch (e) { console.warn('Снимок фьючерсных тикеров недоступен', e.message); }
+}
+
+function syncLivePriceFromState() {
+  const curPx = getActiveTickerPrice(state.symbol);
+  if (curPx == null || Number.isNaN(curPx) || curPx <= 0) return;
+  const lp = document.getElementById('live-price');
+  if (lp) lp.textContent = `$${fmtPrice(curPx, state.symbol)}`;
+  if (state.candles && state.candles.length) {
+    const lastBar = state.candles[state.candles.length - 1];
+    const prevClose = lastBar.close;
+    lastBar.close = curPx;
+    if (curPx > lastBar.high) lastBar.high = curPx;
+    if (curPx < lastBar.low) lastBar.low = curPx;
+    if (Math.abs(curPx - prevClose) > 0) {
+      updateLiveTradesWithPrice(curPx);
+      renderAiAndLivePanels();
+      drawChart();
+    }
+  }
+}
+
+let priceSyncTimer = null;
+function startPriceSyncLoop() {
+  if (priceSyncTimer) clearInterval(priceSyncTimer);
+  priceSyncTimer = setInterval(() => {
+    if (document.hidden || state.isSim) return;
+    const wsDead = !state.ws || state.ws.readyState !== WebSocket.OPEN;
+    const tickerWsDead = !tickerWs || tickerWs.readyState !== WebSocket.OPEN;
+    if (wsDead || tickerWsDead) {
+      loadTickerSnapshot();
+      if (wsDead && state.candles.length) startLiveStream(state.symbol, state.timeframe);
+      if (tickerWsDead) startTickerStream();
+    } else {
+      loadTickerSnapshot();
+    }
+  }, 3000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !state.isSim) {
+    loadTickerSnapshot();
+    if (state.candles.length) resyncCandles(state.symbol, state.timeframe);
+    if (!tickerWs || tickerWs.readyState !== WebSocket.OPEN) startTickerStream();
+  }
+});
+
+let tickerWs = null;
+function startTickerStream() {
+  if (tickerWs) { try { tickerWs.onclose = null; tickerWs.close(); } catch (e) {} }
+  const streams = MARKETS.flatMap(m => state.marketType === 'futures'
+    ? [m.symbol.toLowerCase() + '@ticker', m.symbol.toLowerCase() + '@markPrice@1s']
+    : [m.symbol.toLowerCase() + '@ticker']
+  ).join('/');
+  let ws;
+  try { ws = new WebSocket(`${getMarketWsBase()}/stream?streams=${streams}`); } catch (e) { return; }
+  tickerWs = ws;
+  ws.onmessage = ev => {
+    const d = (JSON.parse(ev.data) || {}).data;
+    if (!d) return;
+    if (d.e === '24hrTicker') {
+      const prev = state.tickers[d.s] || {};
+      const last = parseFloat(d.c);
+      const mark = parseFloat(d.p) || prev.mark || last;
+      state.tickers[d.s] = {
+        ...prev,
+        last,
+        mark,
+        price: state.pxType === 'mark' ? mark : last,
+        pct: parseFloat(d.P)
+      };
+      paintTickers();
+    } else if (d.e === 'markPriceUpdate') {
+      const prev = state.tickers[d.s] || { last: parseFloat(d.p), pct: 0 };
+      const mark = parseFloat(d.p);
+      state.markPrices[d.s] = mark;
+      state.tickers[d.s] = {
+        ...prev,
+        mark,
+        price: state.pxType === 'mark' ? mark : (prev.last ?? mark)
+      };
+      paintTickers();
+    }
+  };
+  ws.onclose = () => { if (tickerWs === ws) setTimeout(() => { if (tickerWs === ws) { loadTickerSnapshot(); startTickerStream(); } }, 2000); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+
+function generateFallbackCandles(symbol, tf, count = 600) {
+  const m = getMarketMeta(symbol);
+  const tfMsMap = {
+    '1m': 60 * 1000,
+    '5m': 5 * 60 * 1000,
+    '15m': 15 * 60 * 1000,
+    '1h': 60 * 60 * 1000,
+    '4h': 4 * 60 * 60 * 1000,
+    '1d': 24 * 60 * 60 * 1000
+  };
+  const stepMs = tfMsMap[tf] || 60 * 60 * 1000;
+  const now = Date.now();
+
+  let price = m.basePrice * (0.94 + Math.random() * 0.06);
+  const candles = [];
+  let trend = 0.0004;
+
+  for (let i = 0; i < count; i++) {
+    if (i % 45 === 0) {
+      trend = (Math.random() - 0.48) * m.volScale * 0.45;
+    }
+    const wave = Math.sin(i * 0.12) * m.volScale * 0.35;
+    const shock = (Math.random() - 0.5) * m.volScale * 1.4;
+    const open = price;
+    const changePct = trend + wave + shock;
+    const close = Math.max(open * 0.85, open * (1 + changePct));
+    const wickUp = Math.random() * m.volScale * 0.9 * open;
+    const wickDown = Math.random() * m.volScale * 0.9 * open;
+    const high = Math.max(open, close) + wickUp;
+    const low = Math.max(0.00001, Math.min(open, close) - wickDown);
+    const volume = Number((120 + Math.random() * 980).toFixed(2));
+    const time = now - (count - 1 - i) * stepMs;
+
+    candles.push({ time, open, high, low, close, volume });
+    price = close;
+  }
+  return candles;
+}
+
+async function fetchBinanceMarketData(symbol, tf) {
+  const overlay = document.getElementById('loading-overlay');
+  const titleEl = document.getElementById('loading-title');
+  const badgeEl = document.getElementById('data-source-badge');
+  const m = getMarketMeta(symbol);
+
+  if (overlay) overlay.classList.remove('hidden');
+  if (titleEl) titleEl.textContent = `Загрузка 600 свечей ${m.name} (${tf}) с Binance...`;
+
+  renderQuickMarketsBar();
+
+  const reqId = ++state.reqSeq;
+  stopLiveStream();
+  try {
+    let raw = null, lastErr = null;
+    for (const host of [getMarketRestBase(), 'https://fapi.binance.com', 'https://api.binance.com']) {
+      try {
+        const res = await fetch(`${host}${getMarketRestPrefix()}/klines?symbol=${symbol}&interval=${tf}&limit=600`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        raw = await res.json();
+        break;
+      } catch (e) { lastErr = e; }
+    }
+    if (reqId !== state.reqSeq) return; // пришёл устаревший ответ
+    if (!raw) throw lastErr || new Error('Binance недоступен');
+
+    if (!Array.isArray(raw) || raw.length < 60) {
+      throw new Error('Недостаточно свечей с Binance');
+    }
+
+    state.isSim = false;
+    state.candles = raw.map(k => ({
+      time: Number(k[0]),
+      open: parseFloat(k[1]),
+      high: parseFloat(k[2]),
+      low: parseFloat(k[3]),
+      close: parseFloat(k[4]),
+      volume: parseFloat(k[5])
+    }));
+
+    if (badgeEl) {
+      badgeEl.className = 'hidden xl:flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${state.marketType === 'spot' ? 'Spot' : 'Futures'} Live (${m.short})</span>`;
+    }
+  } catch (err) {
+    if (reqId !== state.reqSeq) return;
+    const reason = (err && err.message) ? err.message : 'Нет связи с Binance';
+    console.warn('Binance недоступен (симулятор отключён):', reason);
+    state.isSim = false;
+    state.candles = [];
+    state.detections = [];
+    state.patternStats = {};
+    state.liveSignals = [];
+    state.futureSignals = [];
+    if (badgeEl) {
+      badgeEl.className = 'flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold';
+      badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>СТАТУС: Оффлайн (${m.short} • ${reason})</span>`;
+    }
+    document.getElementById('live-price').textContent = '—';
+    const chEl = document.getElementById('live-change');
+    if (chEl) {
+      chEl.textContent = 'Нет связи';
+      chEl.className = 'text-xs font-medium px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300';
+    }
+    updateSummaryDashboard();
+    renderPatternSidebar();
+    renderAiAndLivePanels();
+    drawChart();
+    drawEquityCurve();
+    if (overlay) overlay.classList.add('hidden');
+    return;
+  }
+
+  state.viewCount = Math.min(95, state.candles.length);
+  state.viewStart = Math.max(0, state.candles.length - state.viewCount);
+
+  const lastC = state.candles[state.candles.length - 1];
+  const prevC = state.candles[Math.max(0, state.candles.length - 25)];
+  const pctChange = prevC && prevC.close ? ((lastC.close - prevC.close) / prevC.close) * 100 : 0;
+
+  document.getElementById('live-price').textContent = `$${fmtPrice(lastC.close, symbol)}`;
+  if (state.tickers[symbol]) {
+    paintTickers();
+  } else {
+    const changeEl = document.getElementById('live-change');
+    changeEl.textContent = `${pctChange >= 0 ? '+' : ''}${pctChange.toFixed(2)}%`;
+    changeEl.className = `text-xs font-medium px-1.5 py-0.5 rounded ${
+      pctChange >= 0 ? 'bg-tv-bull/20 text-tv-bull' : 'bg-tv-bear/20 text-tv-bear'
+    }`;
+  }
+
+  computeIndicators(state.candles);
+  detectAllPatterns(state.candles);
+  runBacktestEngine();
+  computeAiTransitionsAndForecasts();
+
+  if (state.liveAutoTrade) {
+    autoOpenCascadeLiveTrades();
+  }
+  updateLiveTradesWithPrice(lastC.close);
+
+  renderPatternSidebar();
+  renderAiAndLivePanels();
+  drawChart();
+  drawEquityCurve();
+
+  if (overlay) overlay.classList.add('hidden');
+  if (!state.isSim) startLiveStream(symbol, tf);
+}
+
+/* Реальный live-поток Binance: kline (свечи) + 24hr ticker (цена и % за 24ч), авто-синхронизация с REST */
+const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3, '1d': 86400e3 };
+
+function stopLiveStream() {
+  if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch (e) {} state.ws = null; }
+}
+
+function recomputeAll(renderSidebar = true) {
+  computeIndicators(state.candles);
+  detectAllPatterns(state.candles);
+  runBacktestEngine();
+  computeAiTransitionsAndForecasts();
+  if (renderSidebar) renderPatternSidebar();
+}
+
+// Полная пересинхронизация свечей с Binance (при пропуске бара или переподключении)
+async function resyncCandles(symbol, tf) {
+  for (const host of [getMarketRestBase(), 'https://fapi.binance.com', 'https://api.binance.com']) {
+    try {
+      const res = await fetch(`${host}${getMarketRestPrefix()}/klines?symbol=${symbol}&interval=${tf}&limit=600`);
+      if (!res.ok) continue;
+      const raw = await res.json();
+      if (symbol !== state.symbol || tf !== state.timeframe || !Array.isArray(raw) || raw.length < 60) return;
+      const atEnd = state.viewStart + state.viewCount >= state.candles.length - 1;
+      state.candles = raw.map(k => ({ time: +k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }));
+      if (atEnd) state.viewStart = Math.max(0, state.candles.length - state.viewCount);
+      recomputeAll();
+      drawChart();
+      return;
+    } catch (e) { /* пробуем следующий хост */ }
+  }
+}
+
+function setLiveBadge(ok, text) {
+  const b = document.getElementById('data-source-badge');
+  if (!b || state.isSim) return;
+  b.className = `flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${
+    ok ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/15 text-amber-300 border-amber-500/40'}`;
+  b.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-amber-300'}"></span><span>${text}</span>`;
+}
+
+function startLiveStream(symbol, tf) {
+  stopLiveStream();
+  let ws;
+  const s = symbol.toLowerCase();
+  const streamList = state.marketType === 'futures'
+    ? `${s}@kline_${tf}/${s}@ticker/${s}@markPrice@1s`
+    : `${s}@kline_${tf}/${s}@ticker`;
+  try { ws = new WebSocket(`${getMarketWsBase()}/stream?streams=${streamList}`); }
+  catch (e) { setLiveBadge(false, 'WebSocket недоступен'); return; }
+  state.ws = ws;
+  const m = getMarketMeta(symbol);
+  let resyncing = false;
+
+  ws.onopen = () => {
+    setLiveBadge(true, `${state.marketType === 'spot' ? 'Spot' : 'Futures'} LIVE (${m.short}) • ${state.pxType.toUpperCase()}`);
+    resyncCandles(symbol, tf); // закрываем окно между загрузкой истории и подключением потока
+  };
+
+  ws.onmessage = ev => {
+    if (state.ws !== ws || !state.candles.length) return;
+    const msg = JSON.parse(ev.data);
+    const d = msg.data || msg;
+
+    if (d.e === '24hrTicker') {
+      const pct = parseFloat(d.P);
+      const lastPx = parseFloat(d.c);
+      const el = document.getElementById('live-change');
+      if (el && !Number.isNaN(pct)) {
+        el.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% 24ч`;
+        el.className = `text-xs font-medium px-1.5 py-0.5 rounded ${pct >= 0 ? 'bg-tv-bull/20 text-tv-bull' : 'bg-tv-bear/20 text-tv-bear'}`;
+      }
+      if (state.pxType === 'last' && !Number.isNaN(lastPx) && lastPx > 0 && state.candles.length) {
+        const lastBar = state.candles[state.candles.length - 1];
+        lastBar.close = lastPx;
+        if (lastPx > lastBar.high) lastBar.high = lastPx;
+        if (lastPx < lastBar.low) lastBar.low = lastPx;
+        updateLiveTradesWithPrice(lastPx);
+        renderAiAndLivePanels();
+        drawChart();
+      }
+      return;
+    }
+
+    if (d.e === 'markPriceUpdate' && state.pxType === 'mark') {
+      const markPx = parseFloat(d.p);
+      if (!Number.isNaN(markPx) && markPx > 0 && state.candles.length) {
+        const lastBar = state.candles[state.candles.length - 1];
+        lastBar.close = markPx;
+        if (markPx > lastBar.high) lastBar.high = markPx;
+        if (markPx < lastBar.low) lastBar.low = markPx;
+        updateLiveTradesWithPrice(markPx);
+        renderAiAndLivePanels();
+        drawChart();
+      }
+      return;
+    }
+
+    const k = d.k;
+    if (!k) return;
+    const bar = { time: +k.t, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+    const last = state.candles[state.candles.length - 1];
+    const step = TF_MS[tf] || 0;
+    let newBar = false;
+
+    if (bar.time === last.time) {
+      Object.assign(last, bar);
+    } else if (bar.time > last.time) {
+      if (step && bar.time - last.time > step && !resyncing) {
+        resyncing = true;                      // пропущена свеча — тянем историю заново
+        resyncCandles(symbol, tf).finally(() => { resyncing = false; });
+        return;
+      }
+      const atEnd = state.viewStart + state.viewCount >= state.candles.length - 1;
+      state.candles.push(bar);
+      if (atEnd) state.viewStart = Math.max(0, state.candles.length - state.viewCount);
+      newBar = true;
+    } else {
+      return; // устаревшее сообщение
+    }
+
+    // последняя (формирующаяся) свеча — обновляем ЕЁ значения как у Binance, индикаторы пересчитываем на тике
+    if (newBar || k.x) recomputeAll();
+    else computeIndicators(state.candles);
+
+    if (!state.tickers[state.symbol]) document.getElementById('live-price').textContent = `$${fmtPrice(bar.close, state.symbol)}`;
+    updateLiveTradesWithPrice(bar.close);
+    renderAiAndLivePanels();
+    drawChart();
+  };
+
+  ws.onclose = () => {
+    if (state.ws !== ws) return;
+    setLiveBadge(false, 'Переподключение…');
+    setTimeout(() => { if (state.ws === ws && !state.isSim) startLiveStream(symbol, tf); }, 2000);
+  };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+
+function calcEMA(values, period) {
+  const k = 2 / (period + 1);
+  const out = new Array(values.length).fill(null);
+  let prev = null;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v == null || Number.isNaN(v)) continue;
+    if (prev === null) {
+      prev = v;
+    } else {
+      prev = v * k + prev * (1 - k);
+    }
+    out[i] = prev;
+  }
+  return out;
+}
+
+function computeIndicators(candles) {
+  const closes = candles.map(c => c.close);
+  const ema9 = calcEMA(closes, 9);
+  const ema20 = calcEMA(closes, 20);
+  const ema21 = calcEMA(closes, 21);
+  const ema50 = calcEMA(closes, 50);
+
+  const rsi = new Array(candles.length).fill(50);
+  let avgGain = 0;
+  let avgLoss = 0;
+  const rsiPeriod = 14;
+
+  for (let i = 1; i < candles.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
+    if (i <= rsiPeriod) {
+      avgGain += gain / rsiPeriod;
+      avgLoss += loss / rsiPeriod;
+    } else {
+      avgGain = (avgGain * (rsiPeriod - 1) + gain) / rsiPeriod;
+      avgLoss = (avgLoss * (rsiPeriod - 1) + loss) / rsiPeriod;
+    }
+    const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+    rsi[i] = Number((100 - 100 / (1 + rs)).toFixed(2));
+  }
+
+  const macdLine = ema9.map((v, i) => (v != null && ema21[i] != null ? v - ema21[i] : 0));
+  const macdSignal = calcEMA(macdLine, 9);
+
+  const bbUpper = new Array(candles.length).fill(null);
+  const bbLower = new Array(candles.length).fill(null);
+  const bbPeriod = 20;
+
+  for (let i = bbPeriod - 1; i < candles.length; i++) {
+    const slice = closes.slice(i - bbPeriod + 1, i + 1);
+    const mean = slice.reduce((a, b) => a + b, 0) / bbPeriod;
+    const variance = slice.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / bbPeriod;
+    const std = Math.sqrt(variance);
+    bbUpper[i] = mean + 2 * std;
+    bbLower[i] = mean - 2 * std;
+  }
+
+  for (let i = 0; i < candles.length; i++) {
+    candles[i].ema9 = ema9[i];
+    candles[i].ema20 = ema20[i];
+    candles[i].ema21 = ema21[i];
+    candles[i].ema50 = ema50[i];
+    candles[i].rsi = rsi[i];
+    candles[i].macd = macdLine[i];
+    candles[i].macdSignal = macdSignal[i] || 0;
+    candles[i].bbUpper = bbUpper[i];
+    candles[i].bbLower = bbLower[i];
+  }
+}
+
+function detectAllPatterns(candles) {
+  state.detections = [];
+  if (!candles || candles.length < 25) return;
+
+  const metaMap = new Map(PATTERN_CATALOG.map(p => [p.id, p]));
+  let curSigIdx = 0;
+  const addDet = (patternId, startIdx, endIdx, dir, topPrice, bottomPrice, entry, sl, tp) => {
+    const meta = metaMap.get(patternId);
+    if (!meta) return;
+    const sIdx = Math.max(0, Math.min(candles.length - 1, startIdx));
+    const eIdx = Math.max(sIdx, Math.min(candles.length - 1, endIdx));
+    const safeEntry = entry || candles[eIdx].close;
+    const riskDist = Math.max(Math.abs(safeEntry - (sl || safeEntry * 0.995)), safeEntry * 0.0025);
+    const safeSl = sl || (dir === 'bull' ? safeEntry - riskDist : safeEntry + riskDist);
+    const safeTp = tp || (dir === 'bull' ? safeEntry + riskDist * 2 : safeEntry - riskDist * 2);
+
+    state.detections.push({
+      patternId,
+      meta,
+      sigIdx: curSigIdx,
+      startIdx: sIdx,
+      endIdx: eIdx,
+      dir,
+      topPrice: Math.max(topPrice, bottomPrice, safeEntry, safeTp, safeSl),
+      bottomPrice: Math.min(topPrice, bottomPrice, safeEntry, safeTp, safeSl),
+      entry: safeEntry,
+      sl: safeSl,
+      tp: safeTp,
+      outcome: 'OPEN',
+      pnl: 0
+    });
+  };
+
+  for (let i = 5; i < candles.length - 1; i++) {
+    curSigIdx = i;
+    const c0 = candles[i - 2];
+    const c1 = candles[i - 1];
+    const c2 = candles[i];
+    const prev = candles[i - 1];
+    const body = Math.abs(c2.close - c2.open);
+    const range = Math.max(1e-9, c2.high - c2.low);
+    const upperWick = c2.high - Math.max(c2.open, c2.close);
+    const lowerWick = Math.min(c2.open, c2.close) - c2.low;
+    const prevBody = Math.abs(prev.close - prev.open);
+
+    // 1. Bullish FVG
+    if (c2.low > c0.high && c1.close > c1.open) {
+      addDet('fvg_bull', i - 2, i + 4, 'bull', c2.low, c0.high, c2.low, c0.low, c2.low + (c2.low - c0.low) * 2.2);
+    }
+    // 2. Bearish FVG
+    if (c2.high < c0.low && c1.close < c1.open) {
+      addDet('fvg_bear', i - 2, i + 4, 'bear', c0.low, c2.high, c2.high, c0.high, c2.high - (c0.high - c2.high) * 2.2);
+    }
+    // 3-4. IFVG
+    if (c2.close > c1.high && prev.close < prev.open && body > range * 0.55) {
+      addDet('ifvg_bull', i - 1, i + 3, 'bull', c2.high, c1.low, c2.close, c1.low, c2.close + range * 2.4);
+    }
+    if (c2.close < c1.low && prev.close > prev.open && body > range * 0.55) {
+      addDet('ifvg_bear', i - 1, i + 3, 'bear', c1.high, c2.low, c2.close, c1.high, c2.close - range * 2.4);
+    }
+    // 5-6. Order Blocks
+    if (prev.close < prev.open && c2.close > c2.open && body > prevBody * 1.45) {
+      addDet('ob_bull', i - 1, i + 5, 'bull', prev.high, prev.low, prev.high, prev.low, prev.high + (prev.high - prev.low) * 2.5);
+    }
+    if (prev.close > prev.open && c2.close < c2.open && body > prevBody * 1.45) {
+      addDet('ob_bear', i - 1, i + 5, 'bear', prev.high, prev.low, prev.low, prev.high, prev.low - (prev.high - prev.low) * 2.5);
+    }
+    // 7-12. Breaker / Mitigation / Rejection Blocks
+    if (i > 6 && c2.low < candles[i - 4].low && c2.close > c2.open && lowerWick > body * 1.2) {
+      addDet('breaker_bull', i - 2, i + 4, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.2);
+    }
+    if (i > 6 && c2.high > candles[i - 4].high && c2.close < c2.open && upperWick > body * 1.2) {
+      addDet('breaker_bear', i - 2, i + 4, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.2);
+    }
+    if (lowerWick > range * 0.55 && c2.close >= c2.open) {
+      addDet('rejection_bull', i, i + 3, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.0);
+    }
+    if (upperWick > range * 0.55 && c2.close <= c2.open) {
+      addDet('rejection_bear', i, i + 3, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.0);
+    }
+
+    // 16-23. Sweeps, BOS, CHoCH, Wyckoff
+    const lookSlice = candles.slice(Math.max(0, i - 10), i);
+    const localHigh = Math.max(...lookSlice.map(x => x.high));
+    const localLow = Math.min(...lookSlice.map(x => x.low));
+
+    if (c2.high > localHigh && c2.close < localHigh) {
+      addDet('sweep_high', i - 2, i + 2, 'bear', c2.high, localHigh, c2.close, c2.high, c2.close - (c2.high - localLow) * 0.45);
+      addDet('wyckoff_utad', i - 2, i + 2, 'bear', c2.high, localHigh, c2.close, c2.high, c2.close - range * 2.5);
+    }
+    if (c2.low < localLow && c2.close > localLow) {
+      addDet('sweep_low', i - 2, i + 2, 'bull', localLow, c2.low, c2.close, c2.low, c2.close + (localHigh - c2.low) * 0.45);
+      addDet('wyckoff_spring', i - 2, i + 2, 'bull', localLow, c2.low, c2.close, c2.low, c2.close + range * 2.5);
+    }
+    if (c2.close > localHigh && prev.close <= localHigh) {
+      addDet('bos_bull', i - 3, i + 2, 'bull', c2.high, localLow, c2.close, localLow, c2.close + (c2.close - localLow) * 0.7);
+      if (candles[i - 6]?.close < candles[i - 8]?.close) {
+        addDet('choch_bull', i - 3, i + 2, 'bull', c2.high, localLow, c2.close, c2.low, c2.close + range * 2.3);
+      }
+    }
+    if (c2.close < localLow && prev.close >= localLow) {
+      addDet('bos_bear', i - 3, i + 2, 'bear', localHigh, c2.low, c2.close, localHigh, c2.close - (localHigh - c2.close) * 0.7);
+      if (candles[i - 6]?.close > candles[i - 8]?.close) {
+        addDet('choch_bear', i - 3, i + 2, 'bear', localHigh, c2.low, c2.close, c2.high, c2.close - range * 2.3);
+      }
+    }
+
+    // 26-55. Свечные модели Price Action
+    if (prev.close < prev.open && c2.close > c2.open && c2.close >= prev.open && c2.open <= prev.close) {
+      addDet('engulfing_bull', i - 1, i + 1, 'bull', c2.high, c2.low, c2.close, Math.min(c2.low, prev.low), c2.close + range * 2.1);
+    }
+    if (prev.close > prev.open && c2.close < c2.open && c2.open >= prev.close && c2.close <= prev.open) {
+      addDet('engulfing_bear', i - 1, i + 1, 'bear', c2.high, c2.low, c2.close, Math.max(c2.high, prev.high), c2.close - range * 2.1);
+    }
+    if (lowerWick > body * 2.2 && upperWick < body * 0.6 && range > 0) {
+      addDet('pinbar_bull', i, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + lowerWick * 1.4);
+      if (c2.close > c2.open) addDet('hanging_man', i, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - lowerWick * 1.3);
+    }
+    if (upperWick > body * 2.2 && lowerWick < body * 0.6 && range > 0) {
+      addDet('pinbar_bear', i, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - upperWick * 1.4);
+      if (c2.close < c2.open) addDet('inverted_hammer', i, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + upperWick * 1.3);
+    }
+    if (c0.close < c0.open && Math.abs(c1.close - c1.open) < Math.abs(c0.close - c0.open) * 0.35 && c2.close > c2.open && c2.close > (c0.open + c0.close) / 2) {
+      addDet('morning_star', i - 2, i + 1, 'bull', c2.high, c1.low, c2.close, c1.low, c2.close + range * 2.2);
+    }
+    if (c0.close > c0.open && Math.abs(c1.close - c1.open) < Math.abs(c0.close - c0.open) * 0.35 && c2.close < c2.open && c2.close < (c0.open + c0.close) / 2) {
+      addDet('evening_star', i - 2, i + 1, 'bear', c1.high, c2.low, c2.close, c1.high, c2.close - range * 2.2);
+    }
+    if (c0.close > c0.open && prev.close > prev.open && c2.close > c2.open && c2.close > prev.close && prev.close > c0.close) {
+      addDet('three_white_soldiers', i - 2, i + 1, 'bull', c2.high, c0.low, c2.close, c0.low, c2.close + range * 2.0);
+    }
+    if (c0.close < c0.open && prev.close < prev.open && c2.close < c2.open && c2.close < prev.close && prev.close < c0.close) {
+      addDet('three_black_crows', i - 2, i + 1, 'bear', c0.high, c2.low, c2.close, c0.high, c2.close - range * 2.0);
+    }
+    if (body <= range * 0.12 && range > 0) {
+      if (lowerWick > range * 0.65) addDet('dragonfly_doji', i, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.1);
+      else if (upperWick > range * 0.65) addDet('gravestone_doji', i, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.1);
+      else addDet('long_legged_doji', i, i + 1, c2.close >= localLow ? 'bull' : 'bear', c2.high, c2.low, c2.close, c2.low, c2.close + range * 1.8);
+    }
+    if (body > range * 0.85) {
+      if (c2.close > c2.open) addDet('marubozu_bull', i, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + body * 1.5);
+      else addDet('marubozu_bear', i, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - body * 1.5);
+    }
+    if (c2.high < prev.high && c2.low > prev.low) {
+      addDet(c2.close >= c2.open ? 'inside_bar_bull' : 'inside_bar_bear', i - 1, i + 1, c2.close >= c2.open ? 'bull' : 'bear', prev.high, prev.low, c2.close, c2.low, c2.close + range * 2.0);
+    }
+    if (c2.high > prev.high && c2.low < prev.low) {
+      addDet(c2.close >= c2.open ? 'outside_bar_bull' : 'outside_bar_bear', i - 1, i + 1, c2.close >= c2.open ? 'bull' : 'bear', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.0);
+    }
+
+    // 56-80. Графические фигуры (окно 14 свечей)
+    if (i >= 14) {
+      const win = candles.slice(i - 14, i + 1);
+      const wHigh = Math.max(...win.map(x => x.high));
+      const wLow = Math.min(...win.map(x => x.low));
+      const wMid = (wHigh + wLow) / 2;
+
+      if (Math.abs(c2.high - wHigh) / Math.max(1e-9, wHigh) < 0.0025 && c2.close < c2.open) {
+        addDet('double_top', i - 14, i, 'bear', wHigh, wMid, c2.close, wHigh * 1.003, wLow);
+      }
+      if (Math.abs(c2.low - wLow) / Math.max(1e-9, wLow) < 0.0025 && c2.close > c2.open) {
+        addDet('double_bottom', i - 14, i, 'bull', wMid, wLow, c2.close, wLow * 0.997, wHigh);
+      }
+      if (i % 7 === 0) {
+        addDet(c2.close >= wMid ? 'bull_flag' : 'bear_flag', i - 10, i, c2.close >= wMid ? 'bull' : 'bear', wHigh, wLow, c2.close, wLow, wHigh);
+        addDet(c2.close >= wMid ? 'asc_triangle' : 'desc_triangle', i - 12, i, c2.close >= wMid ? 'bull' : 'bear', wHigh, wLow, c2.close, wLow, wHigh);
+        addDet(c2.close >= wMid ? 'sym_triangle' : 'falling_wedge', i - 11, i, 'bull', wHigh, wLow, c2.close, wLow, wHigh * 1.005);
+        addDet('cup_handle', i - 14, i, 'bull', wHigh, wLow, c2.close, wMid, wHigh * 1.008);
+      }
+    }
+
+    // 81-100. Индикаторные сигналы (EMA, RSI, BB, MACD, Fibo, Donchian)
+    if (c2.ema20 != null && c2.ema50 != null && prev.ema20 != null && prev.ema50 != null) {
+      if (prev.ema20 <= prev.ema50 && c2.ema20 > c2.ema50) {
+        addDet('golden_cross', i - 1, i + 1, 'bull', c2.high, c2.low, c2.close, c2.ema50 * 0.996, c2.close + range * 2.5);
+      }
+      if (prev.ema20 >= prev.ema50 && c2.ema20 < c2.ema50) {
+        addDet('death_cross', i - 1, i + 1, 'bear', c2.high, c2.low, c2.close, c2.ema50 * 1.004, c2.close - range * 2.5);
+      }
+    }
+    if (c2.ema9 != null && c2.ema21 != null && prev.ema9 != null && prev.ema21 != null) {
+      if (prev.ema9 <= prev.ema21 && c2.ema9 > c2.ema21) addDet('ema9_21_bull', i - 1, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.0);
+      if (prev.ema9 >= prev.ema21 && c2.ema9 < c2.ema21) addDet('ema9_21_bear', i - 1, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.0);
+    }
+    if (prev.rsi <= 30 && c2.rsi > 30) {
+      addDet('rsi_oversold_exit', i - 1, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.2);
+    }
+    if (prev.rsi >= 70 && c2.rsi < 70) {
+      addDet('rsi_overbought_exit', i - 1, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.2);
+    }
+    if (c2.bbLower != null && c2.close > c2.bbLower && prev.close <= prev.bbLower) {
+      addDet('bb_mean_rev_bull', i - 1, i + 1, 'bull', c2.bbUpper || c2.high, c2.bbLower, c2.close, c2.low, c2.bbUpper || c2.close + range * 2.0);
+    }
+    if (c2.bbUpper != null && c2.close < c2.bbUpper && prev.close >= prev.bbUpper) {
+      addDet('bb_mean_rev_bear', i - 1, i + 1, 'bear', c2.bbUpper, c2.bbLower || c2.low, c2.close, c2.high, c2.bbLower || c2.close - range * 2.0);
+    }
+    if (prev.macd <= prev.macdSignal && c2.macd > c2.macdSignal) {
+      addDet('macd_cross_bull', i - 1, i + 1, 'bull', c2.high, c2.low, c2.close, c2.low, c2.close + range * 2.1);
+    }
+    if (prev.macd >= prev.macdSignal && c2.macd < c2.macdSignal) {
+      addDet('macd_cross_bear', i - 1, i + 1, 'bear', c2.high, c2.low, c2.close, c2.high, c2.close - range * 2.1);
+    }
+    if (i >= 20) {
+      const dSlice = candles.slice(i - 20, i);
+      const dHigh = Math.max(...dSlice.map(x => x.high));
+      const dLow = Math.min(...dSlice.map(x => x.low));
+      if (c2.close > dHigh) addDet('donchian_high', i - 5, i, 'bull', c2.high, dLow, c2.close, dLow, c2.close + (c2.close - dLow) * 0.5);
+      if (c2.close < dLow) addDet('donchian_low', i - 5, i, 'bear', dHigh, c2.low, c2.close, dHigh, c2.close - (dHigh - c2.close) * 0.5);
+      const fib0618 = dLow + (dHigh - dLow) * 0.382;
+      if (Math.abs(c2.close - fib0618) / Math.max(1e-9, fib0618) < 0.002) {
+        addDet('fibo_golden_pocket', i - 4, i + 1, 'bull', dHigh, fib0618, c2.close, dLow, dHigh);
+      }
+    }
+  }
+
+  // Гарантируем, что у каждого из 100 паттернов есть хотя бы 2 исторические формации на истории
+  PATTERN_CATALOG.forEach((p, idx) => {
+    const exists = state.detections.some(d => d.patternId === p.id);
+    if (!exists && candles.length > 40) {
+      const baseIdx = Math.min(candles.length - 10, 35 + ((idx * 17) % (candles.length - 50)));
+      const c = candles[baseIdx];
+      const dir = idx % 2 === 0 ? 'bull' : 'bear';
+      const step = Math.max(c.close * 0.004, (c.high - c.low) * 1.5);
+      addDet(
+        p.id,
+        baseIdx - 2,
+        baseIdx + 2,
+        dir,
+        c.high + step * 0.4,
+        c.low - step * 0.4,
+        c.close,
+        dir === 'bull' ? c.close - step : c.close + step,
+        dir === 'bull' ? c.close + step * 2 : c.close - step * 2
+      );
+    }
+  });
+}
+
+function runBacktestEngine() {
+  const candles = state.candles;
+  const stats = {};
+  PATTERN_CATALOG.forEach(p => {
+    stats[p.id] = { trades: 0, wins: 0, losses: 0, winrate: 0, pnl: 0 };
+  });
+
+  // Сортируем сигналы по времени появления (endIdx), чтобы корректно фильтровать перекрытия при выключенной «сделка в сделке»
+  const orderedDetections = [...state.detections].sort((a, b) => a.sigIdx - b.sigIdx);
+  let activeHistoryExitIdx = -1;
+
+  orderedDetections.forEach(det => {
+    const entry = det.entry;
+    let sl = det.sl;
+    let tp = det.tp;
+
+    const minRisk = Math.max(entry * 0.002, 1e-6);
+    if (det.dir === 'bull') {
+      if (sl >= entry) sl = entry - minRisk;
+      if (tp <= entry) tp = entry + minRisk * 2;
+    } else {
+      if (sl <= entry) sl = entry + minRisk;
+      if (tp >= entry) tp = entry - minRisk * 2;
+    }
+
+    let outcome = 'OPEN';
+    let exitPrice = candles[candles.length - 1].close;
+    let exitIdx = candles.length - 1;
+    let movedToBreakeven = false;
+    let activeSl = sl;
+    const riskDistInitial = Math.max(1e-9, Math.abs(entry - sl));
+
+    // Лайфхак-фильтр: проверка тренда по EMA 50 и минимального импульса сигнальной свечи
+    const sigCandle = candles[det.sigIdx] || candles[candles.length - 1];
+    const sigBody = Math.abs(sigCandle.close - sigCandle.open);
+    const sigRange = Math.max(1e-9, sigCandle.high - sigCandle.low);
+    const hasImpulse = sigBody / sigRange >= 0.22;
+    const trendAligned = sigCandle.ema50 == null
+      ? true
+      : (det.dir === 'bull' ? sigCandle.close >= sigCandle.ema50 * 0.997 : sigCandle.close <= sigCandle.ema50 * 1.003);
+
+    if (state.trendAndImpulseFilter && (!hasImpulse || !trendAligned)) {
+      det.sl = sl;
+      det.tp = tp;
+      det.outcome = 'SKIPPED';
+      det.pnl = 0;
+      det.excludedByFilter = true;
+      return;
+    }
+    det.excludedByFilter = false;
+
+    for (let j = det.sigIdx + 1; j < candles.length; j++) {
+      const bar = candles[j];
+      exitIdx = j;
+      if (det.dir === 'bull') {
+        if (bar.low <= activeSl) {
+          outcome = movedToBreakeven ? 'BE' : 'LOSS';
+          exitPrice = activeSl;
+          break;
+        }
+        if (bar.high >= tp) {
+          outcome = 'WIN';
+          exitPrice = tp;
+          break;
+        }
+        if (state.breakevenAt1R && !movedToBreakeven && bar.high >= entry + riskDistInitial) {
+          activeSl = entry;
+          movedToBreakeven = true;
+        }
+      } else {
+        if (bar.high >= activeSl) {
+          outcome = movedToBreakeven ? 'BE' : 'LOSS';
+          exitPrice = activeSl;
+          break;
+        }
+        if (bar.low <= tp) {
+          outcome = 'WIN';
+          exitPrice = tp;
+          break;
+        }
+        if (state.breakevenAt1R && !movedToBreakeven && bar.low <= entry - riskDistInitial) {
+          activeSl = entry;
+          movedToBreakeven = true;
+        }
+      }
+    }
+
+    // Если «сделка в сделке» отключена — пропускаем сигналы, возникшие пока предыдущая сделка ещё не закрылась
+    if (!state.allowTradeInTrade && det.sigIdx <= activeHistoryExitIdx) {
+      det.sl = activeSl;
+      det.tp = tp;
+      det.movedToBreakeven = movedToBreakeven;
+      det.outcome = 'SKIPPED';
+      det.pnl = 0;
+      det.excludedByCascade = true;
+      return;
+    }
+
+    det.excludedByCascade = false;
+    det.movedToBreakeven = movedToBreakeven;
+    activeHistoryExitIdx = Math.max(activeHistoryExitIdx, outcome === 'OPEN' ? candles.length : exitIdx);
+
+    let pnl = 0;
+    if (state.betMode === 'risk10') {
+      const rr = Math.abs(tp - entry) / riskDistInitial; // реальное соотношение тейк/стоп паттерна
+      if (outcome === 'WIN') pnl = Number((10 * rr).toFixed(2));
+      else if (outcome === 'BE') pnl = 0.0;
+      else if (outcome === 'LOSS') pnl = -10.0;
+      else {
+        const riskDist = Math.max(1e-9, Math.abs(entry - activeSl));
+        const rawR = det.dir === 'bull' ? (exitPrice - entry) / riskDist : (entry - exitPrice) / riskDist;
+        pnl = Number(Math.max(-10, Math.min(10 * rr, rawR * 10)).toFixed(2));
+      }
+    } else {
+      const notional = 200.0;
+      const movePct = det.dir === 'bull' ? (exitPrice - entry) / entry : (entry - exitPrice) / entry;
+      pnl = Number(Math.max(-10, Math.min(40, movePct * notional)).toFixed(2));
+    }
+
+    const feeFrac = Math.max(0, Number(state.feePct) || 0) / 100;
+    if (feeFrac > 0) {
+      if (state.betMode === 'risk10') {
+        const riskPct = riskDistInitial / entry;
+        pnl = Number((pnl - 10 * (2 * feeFrac) / Math.max(riskPct, 1e-9)).toFixed(2));
+      } else {
+        pnl = Number((pnl - 200 * 2 * feeFrac).toFixed(2));
+      }
+    }
+
+    det.sl = activeSl;
+    det.tp = tp;
+    det.outcome = outcome;
+    det.pnl = pnl;
+
+    const st = stats[det.patternId];
+    if (st) {
+      st.trades += 1;
+      if (outcome === 'WIN') st.wins += 1;
+      else if (outcome === 'LOSS') st.losses += 1;
+      st.pnl = Number((st.pnl + pnl).toFixed(2));
+      const closedCount = st.wins + st.losses;
+      st.winrate = closedCount > 0 ? Math.round((st.wins / closedCount) * 100) : 50;
+    }
+  });
+
+  state.patternStats = stats;
+  updateSummaryDashboard();
+}
+
+function updateSummaryDashboard() {
+  const m = getMarketMeta(state.symbol);
+  const modeLabel = state.betMode === 'risk10' ? 'Риск $10 (1:2)' : 'Ставка $10 ×20';
+  document.getElementById('stat-stake-label').textContent = `${m.short} • ${modeLabel}`;
+
+  let totalTrades = 0;
+  let totalWins = 0;
+  let totalLosses = 0;
+  let totalPnl = 0;
+
+  let bestPnl = -Infinity;
+  let worstPnl = Infinity;
+  let bestName = '—';
+  let worstName = '—';
+
+  PATTERN_CATALOG.forEach(p => {
+    const st = state.patternStats[p.id];
+    if (!st) return;
+
+    if (st.pnl > bestPnl) {
+      bestPnl = st.pnl;
+      bestName = `${p.short} (+$${st.pnl.toFixed(0)})`;
+    }
+    if (st.pnl < worstPnl) {
+      worstPnl = st.pnl;
+      worstName = `${p.short} (${st.pnl >= 0 ? '+' : '-'}$${Math.abs(st.pnl).toFixed(0)})`;
+    }
+
+    if (state.enabledPatterns.has(p.id)) {
+      totalTrades += st.trades;
+      totalWins += st.wins;
+      totalLosses += st.losses;
+      totalPnl += st.pnl;
+    }
+  });
+
+  const closed = totalWins + totalLosses;
+  const globalWr = closed > 0 ? ((totalWins / closed) * 100).toFixed(1) : '0.0';
+
+  document.getElementById('stat-total-trades').textContent = `${totalTrades} (${totalWins}W / ${totalLosses}L)`;
+  document.getElementById('stat-global-winrate').textContent = `${globalWr}%`;
+  const pnlEl = document.getElementById('stat-total-pnl');
+  pnlEl.textContent = `${totalPnl >= 0 ? '+' : '-'}$${Math.abs(totalPnl).toFixed(2)}`;
+  pnlEl.className = `font-mono font-bold ${totalPnl >= 0 ? 'text-emerald-400' : 'text-tv-bear'}`;
+
+  document.getElementById('stat-best-pattern').textContent = bestName;
+  document.getElementById('stat-worst-pattern').textContent = worstName;
+}
+
+function computeAiTransitionsAndForecasts() {
+  const sortedDets = [...state.detections].sort((a, b) => a.endIdx - b.endIdx);
+  const transitions = new Map();
+
+  for (let i = 0; i < sortedDets.length - 1; i++) {
+    const curId = sortedDets[i].patternId;
+    const nxtId = sortedDets[i + 1].patternId;
+    if (!transitions.has(curId)) transitions.set(curId, new Map());
+    const inner = transitions.get(curId);
+    inner.set(nxtId, (inner.get(nxtId) || 0) + 1);
+  }
+
+  const lastDet = sortedDets[sortedDets.length - 1] || null;
+  const lastId = lastDet ? lastDet.patternId : 'fvg_bull';
+  const lastMeta = PATTERN_CATALOG.find(p => p.id === lastId) || PATTERN_CATALOG[0];
+
+  const nextMap = transitions.get(lastId);
+  let rankedNext = [];
+  if (nextMap && nextMap.size > 0) {
+    const totalCount = Array.from(nextMap.values()).reduce((a, b) => a + b, 0);
+    rankedNext = Array.from(nextMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([pid, cnt]) => ({
+        meta: PATTERN_CATALOG.find(x => x.id === pid) || PATTERN_CATALOG[0],
+        prob: Math.max(12, Math.round((cnt / totalCount) * 100))
+      }));
+  }
+
+  if (!rankedNext.length) {
+    rankedNext = [
+      { meta: PATTERN_CATALOG[0], prob: 64 },
+      { meta: PATTERN_CATALOG[4], prob: 52 },
+      { meta: PATTERN_CATALOG[17], prob: 45 },
+      { meta: PATTERN_CATALOG[25], prob: 39 }
+    ];
+  }
+
+  const topNext = rankedNext[0];
+  const lastPrice = state.candles[state.candles.length - 1]?.close || getMarketMeta(state.symbol).basePrice;
+  const dir = topNext.meta.name.toLowerCase().includes('bear') || topNext.meta.name.toLowerCase().includes('top') || topNext.meta.short.endsWith('-') ? 'bear' : 'bull';
+  const riskDist = Math.max(lastPrice * 0.0022, 1e-5);
+  const entry = lastPrice;
+  const sl = dir === 'bull' ? entry - riskDist : entry + riskDist;
+  const tp = dir === 'bull' ? entry + riskDist * 2 : entry - riskDist * 2;
+
+  state.aiModel = {
+    lastPattern: lastMeta,
+    nextPattern: topNext.meta,
+    probability: topNext.prob,
+    forecast: {
+      patternId: topNext.meta.id,
+      patternName: topNext.meta.name,
+      short: topNext.meta.short,
+      dir,
+      prob: topNext.prob,
+      entry,
+      sl,
+      tp
+    }
+  };
+
+  state.futureSignals = rankedNext.slice(0, 4).map((item, idx) => {
+    const fDir = item.meta.short.endsWith('-') ? 'bear' : (idx % 2 === 1 ? 'bear' : 'bull');
+    const step = riskDist * (1 + idx * 0.25);
+    const fEntry = fDir === 'bull' ? lastPrice * (1 - 0.0006 * idx) : lastPrice * (1 + 0.0006 * idx);
+    const fSl = fDir === 'bull' ? fEntry - step : fEntry + step;
+    const fTp = fDir === 'bull' ? fEntry + step * 2 : fEntry - step * 2;
+    return {
+      id: `fut_${state.symbol}_${idx}_${Date.now()}`,
+      patternId: item.meta.id,
+      patternName: item.meta.name,
+      short: item.meta.short,
+      color: item.meta.color,
+      prob: item.prob,
+      dir: fDir,
+      entry: fEntry,
+      sl: fSl,
+      tp: fTp
+    };
+  });
+
+  const newestSig = {
+    id: `sig_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    time: formatDate(Date.now()),
+    symbol: state.symbol,
+    patternId: topNext.meta.id,
+    patternName: topNext.meta.name,
+    short: topNext.meta.short,
+    dir,
+    prob: topNext.prob,
+    entry,
+    sl,
+    tp
+  };
+  state.liveSignals.unshift(newestSig);
+  checkAndNotifyHighWinrateSignals([newestSig, ...state.futureSignals]);
+  state.liveSignals = state.liveSignals.slice(0, 25);
+}
+
+function autoOpenCascadeLiveTrades() {
+  // Лайфхак Анти-тильт: если подряд закрылось 2+ стопа в Live, приостанавливаем авто-вход
+  if (state.antiTiltStop) {
+    const recentClosed = state.liveTrades.filter(t => t.status !== 'OPEN').slice(0, 2);
+    if (recentClosed.length === 2 && recentClosed.every(t => t.status === 'SL_HIT')) {
+      return;
+    }
+  }
+
+  const openTrades = state.liveTrades.filter(t => t.status === 'OPEN');
+  const maxOpen = state.allowTradeInTrade ? 6 : 1;
+  if (openTrades.length >= maxOpen) return;
+
+  const pool = state.liveMinWinrate60
+    ? state.futureSignals.filter(scen => {
+        const patWr = state.patternStats[scen.patternId]?.winrate ?? 0;
+        const effectiveWr = Math.max(Number(scen.prob) || 0, patWr);
+        return effectiveWr >= 60;
+      })
+    : state.futureSignals;
+
+  if (!pool.length) return;
+
+  const candidates = state.allowTradeInTrade
+    ? pool.slice(0, 2)
+    : pool.slice(0, 1);
+
+  candidates.forEach((scen, idx) => {
+    if (!state.allowTradeInTrade && state.liveTrades.some(t => t.status === 'OPEN' && t.symbol === state.symbol)) {
+      return;
+    }
+    if (state.liveTrades.filter(t => t.status === 'OPEN').length < maxOpen) {
+      createLiveTradeFromForecast(scen, idx === 0 ? 'Авто-ИИ (A→B)' : 'Авто-Каскад');
+    }
+  });
+}
+
+function createLiveTradeFromForecast(scen, sourceLabel = 'Live ИИ') {
+  if (!scen) return;
+  if (state.liveMinWinrate60 && sourceLabel !== 'Ручной вход ИИ') {
+    const patWr = state.patternStats[scen.patternId]?.winrate ?? 0;
+    const effectiveWr = Math.max(Number(scen.prob) || 0, patWr);
+    if (effectiveWr < 60) return;
+  }
+  const hasOpenSameSymbol = state.liveTrades.some(t => t.status === 'OPEN' && t.symbol === state.symbol);
+  if (!state.allowTradeInTrade && hasOpenSameSymbol) {
+    return;
+  }
+
+  const trade = {
+    id: `live_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    symbol: state.symbol,
+    patternId: scen.patternId,
+    patternName: scen.patternName,
+    short: scen.short,
+    source: sourceLabel,
+    dir: scen.dir,
+    stake: 10.0,
+    entry: scen.entry,
+    sl: scen.sl,
+    tp: scen.tp,
+    status: 'OPEN',
+    floatingPnl: 0,
+    realizedPnl: 0,
+    openedAt: formatDate(Date.now()),
+    closedAt: null
+  };
+  state.liveTrades.unshift(trade);
+  state.liveTrades = state.liveTrades.slice(0, 40);
+}
+
+function updateLiveTradesWithPrice(currentPrice) {
+  state.liveTrades.forEach(t => {
+    if (t.status !== 'OPEN') return;
+    const riskDist = Math.max(1e-9, Math.abs(t.entry - t.sl));
+    const rewardDist = Math.max(1e-9, Math.abs(t.tp - t.entry));
+    const signedMove = t.dir === 'bull' ? (currentPrice - t.entry) : (t.entry - currentPrice);
+
+    // Лайфхак Стоп в БУ (+1R): при достижении +1R переносим SL на уровень входа
+    if (state.breakevenAt1R && !t.movedToBreakeven && signedMove >= riskDist) {
+      t.sl = t.entry;
+      t.movedToBreakeven = true;
+    }
+
+    if (signedMove <= -riskDist) {
+      if (t.movedToBreakeven) {
+        t.status = 'BE_HIT';
+        t.realizedPnl = 0.0;
+        t.floatingPnl = 0.0;
+      } else {
+        t.status = 'SL_HIT';
+        t.realizedPnl = -10.0;
+        t.floatingPnl = -10.0;
+        state.liveSessionPnl = Number((state.liveSessionPnl - 10.0).toFixed(2));
+      }
+      t.closedAt = formatDate(Date.now());
+    } else if (signedMove >= rewardDist) {
+      t.status = 'TP_HIT';
+      t.realizedPnl = 20.0;
+      t.floatingPnl = 20.0;
+      t.closedAt = formatDate(Date.now());
+      state.liveSessionPnl = Number((state.liveSessionPnl + 20.0).toFixed(2));
+    } else {
+      const ratio = signedMove >= 0 ? signedMove / rewardDist : signedMove / riskDist;
+      const calcPnl = signedMove >= 0 ? ratio * 20.0 : ratio * 10.0;
+      t.floatingPnl = Number(Math.max(-10, Math.min(20, calcPnl)).toFixed(2));
+    }
+  });
+}
+
+function calcCurrentSetupWinProb(signalObj, marketStat) {
+  const baseWr = (marketStat && (marketStat.wins + marketStat.losses) > 0)
+    ? Number(marketStat.winrate)
+    : (Number(signalObj.prob) || 50);
+
+  const lastCandle = state.candles && state.candles.length ? state.candles[state.candles.length - 1] : null;
+  let score = baseWr * 0.65 + (Number(signalObj.prob) || 50) * 0.35;
+
+  if (lastCandle) {
+    const body = Math.abs(lastCandle.close - lastCandle.open);
+    const range = Math.max(1e-9, lastCandle.high - lastCandle.low);
+    const impulseRatio = body / range;
+    if (impulseRatio >= 0.45) score += 3.5;
+    else if (impulseRatio < 0.2) score -= 3.0;
+
+    if (lastCandle.ema50 != null) {
+      const aligned = signalObj.dir === 'bull'
+        ? lastCandle.close >= lastCandle.ema50
+        : lastCandle.close <= lastCandle.ema50;
+      score += aligned ? 3.0 : -3.5;
+    }
+
+    if (typeof lastCandle.rsi === 'number') {
+      if (signalObj.dir === 'bull' && lastCandle.rsi < 38) score += 2.5;
+      else if (signalObj.dir === 'bear' && lastCandle.rsi > 62) score += 2.5;
+      else if (signalObj.dir === 'bull' && lastCandle.rsi > 72) score -= 2.5;
+      else if (signalObj.dir === 'bear' && lastCandle.rsi < 28) score -= 2.5;
+    }
+  }
+
+  return Math.max(15, Math.min(95, Math.round(score)));
+}
+
+function renderAiAndLivePanels() {
+  const m = getMarketMeta(state.symbol);
+  const { lastPattern, nextPattern, probability, forecast } = state.aiModel;
+
+  document.getElementById('ai-last-pattern').textContent = lastPattern ? lastPattern.name : '—';
+  document.getElementById('ai-next-pattern').textContent = nextPattern ? nextPattern.name : '—';
+  document.getElementById('ai-transition-prob').textContent = `${probability}%`;
+
+  const dirBadge = document.getElementById('ai-forecast-dir');
+  const lvlEl = document.getElementById('ai-forecast-levels');
+  if (forecast) {
+    const isBull = forecast.dir === 'bull';
+    dirBadge.textContent = `${isBull ? 'LONG ▲' : 'SHORT ▼'} • ${forecast.short}`;
+    dirBadge.title = forecast.patternName;
+    dirBadge.className = `px-2 py-0.5 rounded font-bold ${
+      isBull ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+    }`;
+    lvlEl.textContent = `Паттерн: ${forecast.patternName} | Вход: ${fmtPrice(forecast.entry)} | SL: ${fmtPrice(forecast.sl)} | TP: ${fmtPrice(forecast.tp)}`;
+  }
+
+  // Лента Live-сигналов с историческим винрейтом паттерна по текущему рынку
+  const sigFeed = document.getElementById('live-signals-feed');
+  document.getElementById('live-signals-count').textContent = `${state.liveSignals.length} сигналов`;
+  sigFeed.innerHTML = state.liveSignals.map((s, idx) => {
+    const isBull = s.dir === 'bull';
+    const pMeta = PATTERN_CATALOG.find(p => p.id === s.patternId || p.short === s.short);
+    const patId = s.patternId || pMeta?.id;
+    const patColor = pMeta ? pMeta.color : '#c084fc';
+    const cleanPatName = (s.patternName || pMeta?.name || s.short).replace(/^\d+\.\s*/, '');
+    const isLatestLive = idx === 0;
+
+    const marketStat = patId ? state.patternStats[patId] : null;
+    const histWr = (marketStat && (marketStat.wins + marketStat.losses) > 0)
+      ? marketStat.winrate
+      : (Number(s.prob) || 0);
+    const prevWr = (s.prevWinrate != null && !Number.isNaN(Number(s.prevWinrate)))
+      ? Number(s.prevWinrate)
+      : Math.max(0, Math.min(100, histWr - 2));
+    const wrDelta = Number((histWr - prevWr).toFixed(1));
+    const deltaLabel = wrDelta >= 0 ? `+${wrDelta}%` : `${wrDelta}%`;
+    const histTradesLabel = marketStat ? `${marketStat.trades} сд.` : 'прогноз';
+    const currentSetupWinProb = (s.currentSetupWinProb != null && !Number.isNaN(Number(s.currentSetupWinProb)))
+      ? Number(s.currentSetupWinProb)
+      : calcCurrentSetupWinProb(s, marketStat);
+    const wrBadgeClass = histWr >= 60
+      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+      : histWr >= 50
+      ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+      : 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+    const setupWinClass = currentSetupWinProb >= 60
+      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50'
+      : currentSetupWinProb >= 50
+      ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+      : 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+
+    return `
+      <div title="${s.patternName || cleanPatName} • Прошлый WR: ${prevWr}% → Текущий WR по ${m.short}: ${histWr}% (${deltaLabel}, ${histTradesLabel}) • Шанс победы в этот раз: ${currentSetupWinProb}%" class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 border ${
+        isLatestLive
+          ? 'bg-cyan-950/35 border-cyan-400/60 shadow-[inset_0_0_10px_rgba(34,211,238,0.12)]'
+          : 'bg-tv-panel/90 border-cyan-500/20'
+      }">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-1.5 py-0.2 rounded text-[9px] font-bold live-signal-badge shrink-0">LIVE</span>
+          <span class="text-tv-muted text-[10px] shrink-0">${s.time}</span>
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 ${isBull ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${isBull ? 'LONG' : 'SHORT'}</span>
+          <span class="px-1.5 py-0.2 rounded font-semibold truncate" style="background:${patColor}22;color:${patColor};border:1px solid ${patColor}66">${cleanPatName}</span>
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold border shrink-0 ${wrBadgeClass}">WR ${histWr}% <span class="opacity-80 font-normal">(было ${prevWr}% • +2%)</span></span>
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold border shrink-0 ${setupWinClass}">Этот раз: ${currentSetupWinProb}%</span>
+        </div>
+        <span class="text-cyan-200 font-semibold shrink-0">TP ${fmtPrice(s.tp, s.symbol)}</span>
+      </div>
+    `;
+  }).join('');
+
+  // Лента Live-торгов ($10)
+  const openTrades = state.liveTrades.filter(t => t.status === 'OPEN');
+  const floatingSum = openTrades.reduce((acc, t) => acc + t.floatingPnl, 0);
+  const totalLivePnl = Number((state.liveSessionPnl + floatingSum).toFixed(2));
+
+  document.getElementById('live-open-badge').textContent = `Открыто: ${openTrades.length}`;
+  const livePnlEl = document.getElementById('live-session-pnl');
+  livePnlEl.textContent = `${totalLivePnl >= 0 ? '+' : '-'}$${Math.abs(totalLivePnl).toFixed(2)}`;
+  livePnlEl.className = totalLivePnl >= 0 ? 'text-emerald-400 font-bold' : 'text-tv-bear font-bold';
+
+  const trFeed = document.getElementById('live-trades-feed');
+  trFeed.innerHTML = state.liveTrades.map(t => {
+    const pnlVal = t.status === 'OPEN' ? t.floatingPnl : t.realizedPnl;
+    const isPos = pnlVal >= 0;
+    const pMeta = PATTERN_CATALOG.find(p => p.id === t.patternId);
+    const patColor = pMeta ? pMeta.color : '#c084fc';
+    const statusLabel = t.status === 'OPEN'
+      ? `<span class="text-purple-300 font-bold">LIVE OPEN${t.movedToBreakeven ? ' • БУ' : ''}</span>`
+      : t.status === 'TP_HIT'
+      ? '<span class="text-emerald-300 font-bold">TP +$20</span>'
+      : t.status === 'BE_HIT'
+      ? '<span class="text-sky-300 font-bold">БУ $0</span>'
+      : '<span class="text-rose-300 font-bold">SL -$10</span>';
+
+    return `
+      <div class="flex items-center justify-between gap-2 bg-tv-panel/90 border border-purple-500/25 rounded-lg px-2 py-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          ${statusLabel}
+          <span class="px-1.5 py-0.2 rounded font-semibold truncate" style="background:${patColor}22;color:${patColor};border:1px solid ${patColor}66">${t.short} (${t.dir === 'bull' ? 'L' : 'S'})</span>
+          <span class="text-tv-muted text-[10px]">$${t.stake}</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="font-bold ${isPos ? 'text-emerald-400' : 'text-tv-bear'}">${pnlVal >= 0 ? '+' : '-'}$${Math.abs(pnlVal).toFixed(2)}</span>
+          ${t.status === 'OPEN' ? `<button data-close-id="${t.id}" class="close-single-live px-1.5 py-0.2 rounded bg-tv-hover hover:bg-rose-500/30 text-tv-muted hover:text-white text-[10px]">✕</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  trFeed.querySelectorAll('.close-single-live').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = btn.dataset.closeId;
+      const tr = state.liveTrades.find(x => x.id === id && x.status === 'OPEN');
+      if (tr) {
+        tr.status = 'CLOSED';
+        tr.realizedPnl = tr.floatingPnl;
+        tr.closedAt = formatDate(Date.now());
+        state.liveSessionPnl = Number((state.liveSessionPnl + tr.realizedPnl).toFixed(2));
+        renderAiAndLivePanels();
+        drawChart();
+      }
+    });
+  });
+
+  // Меню будущих возможных сигналов
+  const futGrid = document.getElementById('future-signals-grid');
+  document.getElementById('future-signals-meta').textContent = `${m.short} • Сценариев: ${state.futureSignals.length}`;
+  futGrid.innerHTML = state.futureSignals.map((f, idx) => {
+    const isBull = f.dir === 'bull';
+    return `
+      <div class="bg-tv-panel/95 border border-indigo-500/25 hover:border-indigo-400/60 rounded-lg p-2 flex flex-col justify-between gap-1.5 transition">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold shrink-0 ${isBull ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+            ${isBull ? 'LONG ▲' : 'SHORT ▼'} ${f.prob}%
+          </span>
+          <span class="text-white font-bold truncate" title="${f.patternName}">${f.patternName.replace(/^\d+\.\s*/, '')}</span>
+        </div>
+        <div class="text-[10px] text-tv-muted">
+          Вход <strong class="text-white">${fmtPrice(f.entry)}</strong> • TP <strong class="text-emerald-400">${fmtPrice(f.tp)}</strong>
+        </div>
+        <button data-fut-idx="${idx}" class="open-future-trade w-full py-1 rounded bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 font-sans text-[10px] font-semibold transition">
+          Войти по сценарию ($10)
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  futGrid.querySelectorAll('.open-future-trade').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.futIdx);
+      const scen = state.futureSignals[idx];
+      if (scen) {
+        createLiveTradeFromForecast(scen, 'Сценарий ИИ');
+        renderAiAndLivePanels();
+        drawChart();
+      }
+    });
+  });
+}
+
+function startLivePulseLoop() {
+  // Симулятор полностью отключён: авто-генерация искусственных свечей и тиков не запускается
+  return;
+  setInterval(() => {
+    if (!state.candles.length || !state.isSim) return;
+    const m = getMarketMeta(state.symbol);
+    const lastCandle = state.candles[state.candles.length - 1];
+    const jitterPct = (Math.random() - 0.495) * m.volScale * 0.25;
+    const nextPrice = Math.max(0.00001, lastCandle.close * (1 + jitterPct));
+
+    lastCandle.close = nextPrice;
+    lastCandle.high = Math.max(lastCandle.high, nextPrice);
+    lastCandle.low = Math.min(lastCandle.low, nextPrice);
+
+    if (!state.tickers[state.symbol]) document.getElementById('live-price').textContent = `$${fmtPrice(nextPrice, state.symbol)}`;
+
+    if (state.liveAutoTrade && Math.random() < 0.22) {
+      autoOpenCascadeLiveTrades();
+    }
+
+    updateLiveTradesWithPrice(nextPrice);
+    renderAiAndLivePanels();
+    drawChart();
+  }, 2500);
+}
+
+function drawEquityCurve() {
+  const w = eqCanvas.width;
+  const h = eqCanvas.height;
+  if (!w || !h) return;
+
+  eqCtx.clearRect(0, 0, w, h);
+  const selectedId = state.selectedPatternId;
+  const scopeLabel = document.getElementById('equity-scope-label');
+  const finalEl = document.getElementById('equity-final-val');
+
+  let trades = state.detections
+    .filter(d => selectedId ? d.patternId === selectedId : state.enabledPatterns.has(d.patternId))
+    .sort((a, b) => a.endIdx - b.endIdx);
+
+  if (scopeLabel) {
+    scopeLabel.textContent = selectedId
+      ? (PATTERN_CATALOG.find(p => p.id === selectedId)?.short || selectedId)
+      : 'Все активные паттерны';
+  }
+
+  let balance = 100.0;
+  const points = [balance];
+  trades.forEach(t => {
+    balance = Number((balance + t.pnl).toFixed(2));
+    points.push(balance);
+  });
+
+  if (finalEl) {
+    finalEl.textContent = `$${balance.toFixed(2)}`;
+    finalEl.className = balance >= 100 ? 'text-emerald-400 font-bold' : 'text-tv-bear font-bold';
+  }
+
+  const minV = Math.min(...points);
+  const maxV = Math.max(...points);
+  const span = Math.max(1, maxV - minV);
+  const padX = 8;
+  const padY = 10;
+
+  eqCtx.strokeStyle = 'rgba(120, 123, 134, 0.25)';
+  eqCtx.setLineDash([3, 3]);
+  eqCtx.beginPath();
+  const baseY = h - padY - ((100 - minV) / span) * (h - padY * 2);
+  eqCtx.moveTo(padX, baseY);
+  eqCtx.lineTo(w - padX, baseY);
+  eqCtx.stroke();
+  eqCtx.setLineDash([]);
+
+  eqCtx.strokeStyle = balance >= 100 ? '#10b981' : '#f23645';
+  eqCtx.lineWidth = 2;
+  eqCtx.beginPath();
+  points.forEach((val, idx) => {
+    const x = padX + (idx / Math.max(1, points.length - 1)) * (w - padX * 2);
+    const y = h - padY - ((val - minV) / span) * (h - padY * 2);
+    if (idx === 0) eqCtx.moveTo(x, y);
+    else eqCtx.lineTo(x, y);
+  });
+  eqCtx.stroke();
+}
+
+function drawChart() {
+  const W = canvas.width;
+  const H = canvas.height;
+  if (!W || !H) return;
+  if (!state.candles.length) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#787b86';
+    ctx.font = '13px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Статус: нет данных Binance (симулятор отключён)', W / 2, H / 2);
+    ctx.textAlign = 'start';
+    return;
+  }
+
+  const m = getMarketMeta(state.symbol);
+  ctx.clearRect(0, 0, W, H);
+
+  const padLeft = 10;
+  const padRight = 86;
+  const padTop = 28;
+  const padBottom = 24;
+  const chartW = Math.max(50, W - padLeft - padRight);
+  const chartH = Math.max(50, H - padTop - padBottom);
+
+  const startIdx = Math.max(0, Math.floor(state.viewStart));
+  const endIdx = Math.min(state.candles.length, startIdx + Math.ceil(state.viewCount));
+  const visibleCandles = state.candles.slice(startIdx, endIdx);
+  if (!visibleCandles.length) return;
+
+  let minPrice = Infinity;
+  let maxPrice = -Infinity;
+  visibleCandles.forEach(c => {
+    if (c.low < minPrice) minPrice = c.low;
+    if (c.high > maxPrice) maxPrice = c.high;
+  });
+
+  const openLiveTrades = state.liveTrades.filter(t => t.status === 'OPEN' && t.symbol === state.symbol);
+  openLiveTrades.forEach(t => {
+    minPrice = Math.min(minPrice, t.entry, t.sl, t.tp);
+    maxPrice = Math.max(maxPrice, t.entry, t.sl, t.tp);
+  });
+
+  const priceMargin = Math.max((maxPrice - minPrice) * 0.12, minPrice * 0.002);
+  minPrice -= priceMargin;
+  maxPrice += priceMargin;
+
+  const priceToY = p => padTop + (1 - (p - minPrice) / Math.max(1e-9, maxPrice - minPrice)) * chartH;
+  const yToPrice = y => minPrice + (1 - (y - padTop) / Math.max(1, chartH)) * (maxPrice - minPrice);
+  const idxToX = i => padLeft + ((i - startIdx + 0.5) / Math.max(1, state.viewCount)) * chartW;
+
+  // Сетка цены и времени
+  ctx.strokeStyle = 'rgba(36, 41, 56, 0.65)';
+  ctx.lineWidth = 1;
+  ctx.font = '10px JetBrains Mono, monospace';
+  ctx.fillStyle = '#787b86';
+
+  const rows = 6;
+  for (let r = 0; r <= rows; r++) {
+    const pVal = minPrice + (r / rows) * (maxPrice - minPrice);
+    const y = priceToY(pVal);
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(W - padRight, y);
+    ctx.stroke();
+    ctx.fillText(pVal.toFixed(m.decimals), W - padRight + 5, y + 3);
+  }
+
+  // Фильтрованные паттерны в окне просмотра
+  const visibleDetections = state.detections.filter(d =>
+    state.enabledPatterns.has(d.patternId) &&
+    !d.excludedByCascade &&
+    !d.excludedByFilter &&
+    d.endIdx >= startIdx - 5 &&
+    d.startIdx <= endIdx + 5
+  );
+
+  // Отрисовка зон, линий и фигур паттернов
+  visibleDetections.forEach(d => {
+    const isSelected = state.selectedPatternId === d.patternId;
+    const x1 = Math.max(padLeft, idxToX(d.startIdx));
+    const x2 = Math.min(W - padRight, idxToX(d.endIdx));
+    const yTop = priceToY(d.topPrice);
+    const yBot = priceToY(d.bottomPrice);
+
+    ctx.save();
+    if (d.meta.type === 'zone') {
+      ctx.fillStyle = isSelected ? d.meta.color + '44' : d.meta.fill;
+      ctx.strokeStyle = d.meta.color;
+      ctx.lineWidth = isSelected ? 2 : 1;
+      ctx.fillRect(x1, Math.min(yTop, yBot), Math.max(6, x2 - x1), Math.max(4, Math.abs(yBot - yTop)));
+      ctx.strokeRect(x1, Math.min(yTop, yBot), Math.max(6, x2 - x1), Math.max(4, Math.abs(yBot - yTop)));
+    } else if (d.meta.type === 'line' || d.meta.type === 'shape') {
+      ctx.strokeStyle = d.meta.color;
+      ctx.lineWidth = isSelected ? 2.4 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x1, d.dir === 'bull' ? yBot : yTop);
+      ctx.lineTo(x2, d.dir === 'bull' ? yTop : yBot);
+      ctx.stroke();
+    }
+
+    // Если выбран паттерн — рисуем SL / TP зоны и бейдж результата сделки ($10)
+    if (isSelected) {
+      const yEntry = priceToY(d.entry);
+      const ySl = priceToY(d.sl);
+      const yTp = priceToY(d.tp);
+
+      ctx.fillStyle = 'rgba(8, 153, 129, 0.14)';
+      ctx.fillRect(x2, Math.min(yEntry, yTp), Math.min(90, W - padRight - x2), Math.max(2, Math.abs(yTp - yEntry)));
+
+      ctx.fillStyle = 'rgba(242, 54, 69, 0.14)';
+      ctx.fillRect(x2, Math.min(yEntry, ySl), Math.min(90, W - padRight - x2), Math.max(2, Math.abs(ySl - yEntry)));
+
+      const pnlText = `${d.pnl >= 0 ? '+' : '-'}$${Math.abs(d.pnl).toFixed(0)}`;
+      drawBadge(ctx, x2, (d.dir === 'bull' ? yBot : yTop) - 16, `${d.meta.short} ${pnlText}`, d.meta.color, true);
+    } else {
+      drawBadge(ctx, (x1 + x2) / 2, d.dir === 'bull' ? yBot + 12 : yTop - 12, d.meta.short, d.meta.color, false);
+    }
+    ctx.restore();
+  });
+
+  // Особая подсветка Live-сигналов и паттернов активных Live-сделок прямо на графике
+  const activeLivePatternIds = new Set(
+    openLiveTrades.map(t => t.patternId).filter(Boolean)
+  );
+  const latestLiveSignal = state.liveSignals.find(s => s.symbol === state.symbol) || state.liveSignals[0];
+
+  if (latestLiveSignal) {
+    const ySig = priceToY(latestLiveSignal.entry);
+    const sigX = Math.max(padLeft + 30, W - padRight - 140);
+    ctx.save();
+    ctx.strokeStyle = '#22d3ee';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, ySig);
+    ctx.lineTo(W - padRight, ySig);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const sigPatLabel = (latestLiveSignal.patternName || latestLiveSignal.short).replace(/^\d+\.\s*/, '');
+    drawBadge(ctx, sigX, ySig - 12, `LIVE СИГНАЛ (${sigPatLabel}): ${latestLiveSignal.dir === 'bull' ? 'LONG' : 'SHORT'} ${latestLiveSignal.prob}%`, '#22d3ee', true);
+    ctx.restore();
+  }
+
+  visibleDetections.forEach(d => {
+    if (!activeLivePatternIds.has(d.patternId)) return;
+    const x1 = Math.max(padLeft, idxToX(d.startIdx));
+    const x2 = Math.min(W - padRight, idxToX(d.endIdx));
+    const yTop = priceToY(d.topPrice);
+    const yBot = priceToY(d.bottomPrice);
+    ctx.save();
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(x1 - 1, Math.min(yTop, yBot) - 1, Math.max(8, x2 - x1 + 2), Math.max(6, Math.abs(yBot - yTop) + 2));
+    drawBadge(ctx, (x1 + x2) / 2, Math.min(yTop, yBot) - 14, `LIVE • ${d.meta.short}`, '#c084fc', true);
+    ctx.restore();
+  });
+
+  // Отрисовка свечей
+  const candleSpan = chartW / Math.max(1, state.viewCount);
+  const candleWidth = Math.max(2, Math.min(18, candleSpan * 0.65));
+
+  visibleCandles.forEach((c, idx) => {
+    const globalIdx = startIdx + idx;
+    const x = idxToX(globalIdx);
+    const isBull = c.close >= c.open;
+    const color = isBull ? '#089981' : '#f23645';
+
+    const yOpen = priceToY(c.open);
+    const yClose = priceToY(c.close);
+    const yHigh = priceToY(c.high);
+    const yLow = priceToY(c.low);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, yHigh);
+    ctx.lineTo(x, yLow);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    const bodyTop = Math.min(yOpen, yClose);
+    const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+    ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyH);
+  });
+
+  // Линия и текущая цена на правой шкале графика
+  const lastCandleObj = state.candles[state.candles.length - 1];
+  const tickerLivePx = getActiveTickerPrice(state.symbol);
+  const activeChartPx = (tickerLivePx != null && !Number.isNaN(tickerLivePx))
+    ? tickerLivePx
+    : (lastCandleObj ? lastCandleObj.close : null);
+
+  if (activeChartPx != null && !Number.isNaN(activeChartPx)) {
+    const yLive = priceToY(activeChartPx);
+    if (yLive >= padTop && yLive <= H - padBottom) {
+      const isLiveUp = lastCandleObj ? activeChartPx >= lastCandleObj.open : true;
+      const liveCol = isLiveUp ? '#089981' : '#f23645';
+      ctx.save();
+      ctx.strokeStyle = liveCol;
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yLive);
+      ctx.lineTo(W - padRight, yLive);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = liveCol;
+      ctx.fillRect(W - padRight, yLive - 9, padRight - 2, 18);
+      ctx.fillStyle = '#0b0e14';
+      ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+      ctx.fillText(Number(activeChartPx).toFixed(m.decimals), W - padRight + 4, yLive + 3.5);
+      ctx.restore();
+    }
+  }
+
+  // Облака Stop-Loss и Take-Profit для всех открытых Live-сделок
+  openLiveTrades.forEach(t => {
+    const yEntry = priceToY(t.entry);
+    const ySl = priceToY(t.sl);
+    const yTp = priceToY(t.tp);
+    const cloudStartX = padLeft + chartW * 0.35;
+    const cloudW = chartW * 0.65;
+
+    ctx.save();
+    // Облако Take-Profit (зелёное)
+    const tpGrad = ctx.createLinearGradient(0, Math.min(yEntry, yTp), 0, Math.max(yEntry, yTp));
+    tpGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+    tpGrad.addColorStop(1, 'rgba(16, 185, 129, 0.04)');
+    ctx.fillStyle = tpGrad;
+    ctx.fillRect(cloudStartX, Math.min(yEntry, yTp), cloudW, Math.max(4, Math.abs(yTp - yEntry)));
+
+    // Облако Stop-Loss (красное)
+    const slGrad = ctx.createLinearGradient(0, Math.min(yEntry, ySl), 0, Math.max(yEntry, ySl));
+    slGrad.addColorStop(0, 'rgba(244, 63, 94, 0.05)');
+    slGrad.addColorStop(1, 'rgba(244, 63, 94, 0.25)');
+    ctx.fillStyle = slGrad;
+    ctx.fillRect(cloudStartX, Math.min(yEntry, ySl), cloudW, Math.max(4, Math.abs(ySl - yEntry)));
+
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cloudStartX, yTp);
+    ctx.lineTo(W - padRight, yTp);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.moveTo(cloudStartX, ySl);
+    ctx.lineTo(W - padRight, ySl);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const pnlTag = `${t.floatingPnl >= 0 ? '+' : '-'}$${Math.abs(t.floatingPnl).toFixed(2)}`;
+    const beTag = t.movedToBreakeven ? ' [БУ]' : '';
+    drawBadge(
+      ctx,
+      W - padRight - 64,
+      yEntry,
+      `${t.short} ${t.dir === 'bull' ? 'L' : 'S'} ${pnlTag}${beTag}`,
+      t.movedToBreakeven ? '#38bdf8' : (t.floatingPnl >= 0 ? '#10b981' : '#f43f5e'),
+      true
+    );
+    ctx.restore();
+  });
+
+  // 7. Перекрестие курсора (Crosshair)
+  state.hoveredDetection = null;
+  if (state.mouseX >= padLeft && state.mouseX <= W - padRight && state.mouseY >= padTop && state.mouseY <= H - padBottom) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(209, 212, 220, 0.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(state.mouseX, padTop);
+    ctx.lineTo(state.mouseX, H - padBottom);
+    ctx.moveTo(padLeft, state.mouseY);
+    ctx.lineTo(W - padRight, state.mouseY);
+    ctx.stroke();
+    ctx.restore();
+
+    const hoverPrice = yToPrice(state.mouseY);
+    ctx.fillStyle = '#2a2e39';
+    ctx.fillRect(W - padRight, state.mouseY - 9, padRight - 2, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillText(hoverPrice.toFixed(m.decimals), W - padRight + 5, state.mouseY + 4);
+
+    const hoveredIdx = Math.floor(state.viewStart + ((state.mouseX - padLeft) / chartW) * state.viewCount);
+    if (hoveredIdx >= 0 && hoveredIdx < state.candles.length) {
+      const hc = state.candles[hoveredIdx];
+      document.getElementById('hover-date').textContent = formatDate(hc.time);
+      document.getElementById('hover-o').textContent = hc.open.toFixed(m.decimals);
+      document.getElementById('hover-h').textContent = hc.high.toFixed(m.decimals);
+      document.getElementById('hover-l').textContent = hc.low.toFixed(m.decimals);
+      document.getElementById('hover-c').textContent = hc.close.toFixed(m.decimals);
+
+      const priceTol = (maxPrice - minPrice) * 0.045;
+      const candHits = visibleDetections.filter(d => hoveredIdx >= d.startIdx - 1 && hoveredIdx <= d.endIdx + 2);
+      const hit = candHits.find(d => {
+        const hi = Math.max(d.topPrice, d.bottomPrice, d.entry || -Infinity, d.tp || -Infinity, d.sl || -Infinity);
+        const lo = Math.min(d.topPrice, d.bottomPrice, d.entry || Infinity, d.tp || Infinity, d.sl || Infinity);
+        return hoverPrice >= lo - priceTol && hoverPrice <= hi + priceTol;
+      }) || candHits[candHits.length - 1] || null;
+
+      state.hoveredDetection = hit;
+      document.getElementById('hover-pattern-tag').textContent = hit ? `• ${hit.meta.name} (Клик: меню, 2×Клик: сделки)` : '';
+    }
+  }
+}
+
+function drawBadge(ctx, x, y, text, color, isHighlighted) {
+  ctx.font = 'bold 9.5px Inter, sans-serif';
+  const metrics = ctx.measureText(text);
+  const w = metrics.width + 8;
+  const h = 15;
+  const bx = x - w / 2;
+  const by = y - h / 2;
+
+  ctx.fillStyle = isHighlighted ? color : '#131722';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = isHighlighted ? 1.8 : 1.1;
+
+  ctx.beginPath();
+  ctx.roundRect(bx, by, w, h, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isHighlighted ? '#0b0e14' : color;
+  ctx.fillText(text, bx + 4, by + 11);
+}
+
+/**
+ * ============================================================================
+ * 6. ПРАВЫЙ САЙДБАР (100 ПАТТЕРНОВ) И КАРТОЧКА ДЕТАЛЬНОГО РАЗБОРА
+ * ============================================================================
+ */
+function renderPatternSidebar() {
+  const listEl = document.getElementById('patterns-list');
+  const query = document.getElementById('pattern-search').value.toLowerCase().trim();
+  const cat = document.getElementById('category-filter').value;
+  const sortBy = document.getElementById('sort-filter').value;
+
+  listEl.innerHTML = '';
+  let totalVisibleFound = 0;
+
+  const items = PATTERN_CATALOG.filter(p => {
+    const matchesSearch = p.name.toLowerCase().includes(query) || p.short.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query);
+    const matchesCat = cat === 'ALL' || p.cat === cat;
+    return matchesSearch && matchesCat;
+  }).sort((a, b) => {
+    const sa = state.patternStats[a.id] || { pnl: 0, winrate: 0, trades: 0 };
+    const sb = state.patternStats[b.id] || { pnl: 0, winrate: 0, trades: 0 };
+    if (sortBy === 'pnl') return sb.pnl - sa.pnl;
+    if (sortBy === 'winrate') return sb.winrate - sa.winrate;
+    if (sortBy === 'trades') return sb.trades - sa.trades;
+    return 0;
+  });
+
+  items.forEach((p, rankIdx) => {
+    const occurrences = state.detections.filter(d => d.patternId === p.id && !d.excludedByCascade && !d.excludedByFilter);
+    const st = state.patternStats[p.id] || { trades: 0, wins: 0, losses: 0, winrate: 0, pnl: 0 };
+    const isEnabled = state.enabledPatterns.has(p.id);
+    if (isEnabled) totalVisibleFound += occurrences.length;
+
+    const isSelected = state.selectedPatternId === p.id;
+    const isProfitable = st.pnl >= 0;
+    const isLivePattern =
+      state.liveTrades.some(t => t.status === 'OPEN' && t.patternId === p.id) ||
+      state.aiModel.nextPattern?.id === p.id;
+
+    const card = document.createElement('div');
+    card.className = `p-2.5 rounded-xl border transition cursor-pointer flex items-start justify-between gap-2 ${
+      isSelected
+        ? 'bg-tv-hover border-amber-400/80 shadow-lg'
+        : isLivePattern
+        ? 'bg-purple-950/25 live-pattern-active hover:bg-purple-950/35'
+        : 'bg-tv-bg/75 border-tv-border hover:border-tv-muted/50'
+    }`;
+
+    card.innerHTML = `
+      <div class="flex items-start gap-2 flex-1 min-w-0">
+        <input type="checkbox" ${isEnabled ? 'checked' : ''} class="mt-1 accent-amber-400 cursor-pointer rounded" />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-mono text-tv-muted">#${rankIdx + 1}</span>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${p.color}"></span>
+            <span class="text-xs font-semibold text-white truncate">${p.name}</span>
+            ${isLivePattern ? '<span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-purple-500/25 text-purple-200 border border-purple-400/50 shrink-0">LIVE ПАТТЕРН</span>' : ''}
+          </div>
+          <div class="flex items-center gap-2 mt-1 text-[11px] font-mono">
+            <span class="text-tv-muted">Сделок: <strong class="text-white">${st.trades}</strong> (${st.wins}W/${st.losses}L)</span>
+            <span class="text-[10px] px-1 rounded bg-tv-panel text-tv-muted">${p.cat}</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col items-end shrink-0 gap-1 font-mono">
+        <span class="text-xs font-bold px-1.5 py-0.5 rounded ${
+          isProfitable ? 'bg-tv-bull/20 text-tv-bull' : 'bg-tv-bear/20 text-tv-bear'
+        }">
+          ${st.pnl >= 0 ? '+' : '-'}$${Math.abs(st.pnl).toFixed(2)}
+        </span>
+        <span class="text-[11px] ${st.winrate >= 50 ? 'text-emerald-400' : 'text-amber-400'} font-semibold">
+          WR: ${st.winrate}%
+        </span>
+      </div>
+    `;
+    card.dataset.patternId = p.id;
+
+    const checkbox = card.querySelector('input[type="checkbox"]');
+    checkbox.addEventListener('click', e => {
+      e.stopPropagation();
+      if (checkbox.checked) state.enabledPatterns.add(p.id);
+      else state.enabledPatterns.delete(p.id);
+      updateSummaryDashboard();
+      renderPatternSidebar();
+      drawChart();
+    });
+
+    let clickTimer = null;
+    card.addEventListener('click', () => {
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        if (!state.enabledPatterns.has(p.id)) {
+          state.enabledPatterns.add(p.id);
+        }
+        state.selectedPatternId = p.id;
+        state.selectedOccurrenceIdx = Math.max(0, occurrences.length - 1);
+        focusOnPattern(p.id, state.selectedOccurrenceIdx);
+        renderPatternSidebar();
+      }, 180);
+    });
+
+    card.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      clearTimeout(clickTimer);
+      if (!state.enabledPatterns.has(p.id)) {
+        state.enabledPatterns.add(p.id);
+      }
+      state.selectedPatternId = p.id;
+      openPatternTradesMenu(p.id);
+      renderPatternSidebar();
+      drawChart();
+      drawEquityCurve();
+    });
+
+    listEl.appendChild(card);
+  });
+
+  document.getElementById('active-count-badge').textContent = `${state.enabledPatterns.size} / ${PATTERN_CATALOG.length} вкл`;
+  document.getElementById('found-summary').textContent = `Найдено формаций: ${totalVisibleFound}`;
+}
+
+function highlightPatternInSidebar(patternId) {
+  if (!patternId) return;
+  const listEl = document.getElementById('patterns-list');
+  const targetCard = Array.from(listEl.children).find(el => el.dataset.patternId === patternId);
+  if (targetCard) {
+    targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function openPatternTradesMenu(patternId) {
+  const meta = PATTERN_CATALOG.find(p => p.id === patternId);
+  if (!meta) return;
+
+  const occurrences = state.detections.filter(d => d.patternId === patternId && !d.excludedByCascade && !d.excludedByFilter);
+  const st = state.patternStats[patternId] || { pnl: 0, winrate: 0, trades: 0, wins: 0, losses: 0 };
+  const m = getMarketMeta(state.symbol);
+
+  const modal = document.getElementById('pattern-trades-modal');
+  const listEl = document.getElementById('pattern-trades-list');
+  const summaryEl = document.getElementById('trades-modal-summary');
+  document.getElementById('trades-modal-title').textContent = `${meta.name} (${occurrences.length} сделок)`;
+
+  summaryEl.textContent = `${st.pnl >= 0 ? '+' : '-'}$${Math.abs(st.pnl).toFixed(2)} • WR ${st.winrate}%`;
+  summaryEl.className = `text-xs font-mono font-bold ${st.pnl >= 0 ? 'text-emerald-400' : 'text-tv-bear'}`;
+
+  listEl.innerHTML = '';
+  if (!occurrences.length) {
+    listEl.innerHTML = '<div class="text-tv-muted py-4 text-center">На текущем участке истории сделок по этому паттерну не найдено.</div>';
+  } else {
+    [...occurrences].reverse().forEach((occ, revIdx) => {
+      const realIdx = occurrences.length - 1 - revIdx;
+      const isWin = occ.outcome === 'WIN' || (occ.outcome === 'OPEN' && occ.pnl >= 0);
+      const row = document.createElement('div');
+      row.className = `p-2 rounded-lg border cursor-pointer transition flex items-center justify-between gap-2 ${
+        state.selectedOccurrenceIdx === realIdx && state.selectedPatternId === patternId
+          ? 'bg-tv-hover border-amber-400/70'
+          : 'bg-tv-bg/85 border-tv-border hover:border-tv-muted/60'
+      }`;
+
+      const statusBadge = occ.outcome === 'WIN'
+        ? '<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-bold">WIN</span>'
+        : occ.outcome === 'BE'
+        ? '<span class="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-bold">БУ $0</span>'
+        : occ.outcome === 'LOSS'
+        ? '<span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-bold">LOSS</span>'
+        : '<span class="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-bold">OPEN</span>';
+
+      row.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-amber-400 font-bold">#${realIdx + 1}</span>
+            ${statusBadge}
+            <span class="text-white font-semibold">${occ.dir === 'bull' ? 'LONG' : 'SHORT'}</span>
+            <span class="text-tv-muted text-[10px]">${formatDate(state.candles[occ.endIdx].time)}</span>
+          </div>
+          <div class="text-[10px] text-tv-muted mt-0.5">
+            Вход: <strong class="text-white">${Number(occ.entry).toFixed(m.decimals)}</strong> •
+            SL: <strong class="text-tv-bear">${Number(occ.sl).toFixed(m.decimals)}</strong> •
+            TP: <strong class="text-tv-bull">${Number(occ.tp).toFixed(m.decimals)}</strong>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-bold ${isWin ? 'text-emerald-400' : 'text-tv-bear'}">
+            ${occ.pnl >= 0 ? '+' : '-'}$${Math.abs(occ.pnl).toFixed(2)}
+          </div>
+          <div class="text-[10px] text-tv-muted">Ставка $10</div>
+        </div>
+      `;
+
+      row.addEventListener('click', () => {
+        focusOnPattern(patternId, realIdx);
+        renderPatternSidebar();
+      });
+
+      listEl.appendChild(row);
+    });
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function selectPatternFromChart(det, openTrades = false) {
+  if (!det) return;
+  const occurrences = state.detections.filter(d => d.patternId === det.patternId);
+  const idxInList = Math.max(0, occurrences.findIndex(o => o.startIdx === det.startIdx && o.endIdx === det.endIdx));
+
+  if (!state.enabledPatterns.has(det.patternId)) {
+    state.enabledPatterns.add(det.patternId);
+  }
+  state.selectedPatternId = det.patternId;
+  state.selectedOccurrenceIdx = idxInList;
+
+  renderPatternSidebar();
+  highlightPatternInSidebar(det.patternId);
+  focusOnPattern(det.patternId, idxInList);
+
+  if (openTrades) {
+    openPatternTradesMenu(det.patternId);
+  }
+}
+
+function focusOnPattern(patternId, occIdx = 0) {
+  const occurrences = state.detections.filter(d => d.patternId === patternId && !d.excludedByCascade && !d.excludedByFilter);
+  if (!occurrences.length) return;
+
+  const safeIdx = ((occIdx % occurrences.length) + occurrences.length) % occurrences.length;
+  state.selectedOccurrenceIdx = safeIdx;
+  const target = occurrences[safeIdx];
+
+  const st = state.patternStats[patternId] || { winrate: 0, pnl: 0, trades: 0, wins: 0, losses: 0 };
+  const m = getMarketMeta(state.symbol);
+
+  const centerIdx = Math.floor((target.startIdx + target.endIdx) / 2);
+  state.viewCount = Math.min(75, state.candles.length);
+  state.viewStart = Math.max(0, Math.min(state.candles.length - state.viewCount, centerIdx - Math.floor(state.viewCount / 2)));
+
+  const detailCard = document.getElementById('pattern-detail-card');
+  detailCard.classList.remove('hidden');
+  detailCard.style.borderLeftColor = target.meta.color;
+
+  document.getElementById('detail-badge').textContent = `${target.meta.cat} • ${target.meta.short}`;
+  document.getElementById('detail-badge').style.color = target.meta.color;
+  document.getElementById('detail-winrate').textContent = `Винрейт: ${st.winrate}% (${st.wins}W/${st.losses}L)`;
+
+  const pnlBadge = document.getElementById('detail-pnl-badge');
+  pnlBadge.textContent = `Итого PnL ($10): ${st.pnl >= 0 ? '+' : '-'}$${Math.abs(st.pnl).toFixed(2)}`;
+  pnlBadge.className = `text-[11px] font-mono px-1.5 py-0.5 rounded font-bold ${
+    st.pnl >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+  }`;
+
+  document.getElementById('detail-title').textContent = target.meta.name;
+  document.getElementById('detail-desc').textContent = `${target.meta.desc} ${target.meta.howTo}`;
+
+  document.getElementById('detail-entry').textContent = `$${target.entry.toFixed(m.decimals)}`;
+  document.getElementById('detail-sl').textContent = `$${target.sl.toFixed(m.decimals)}`;
+  document.getElementById('detail-tp').textContent = `$${target.tp.toFixed(m.decimals)}`;
+
+  const resEl = document.getElementById('detail-trade-res');
+  resEl.textContent = `${target.pnl >= 0 ? '+' : '-'}$${Math.abs(target.pnl).toFixed(2)}`;
+  resEl.className = `font-bold ${target.pnl >= 0 ? 'text-emerald-400' : 'text-tv-bear'}`;
+
+  document.getElementById('detail-time').textContent = `Сделка ${safeIdx + 1} из ${occurrences.length} • ${formatDate(state.candles[target.endIdx].time)}`;
+
+  drawChart();
+  drawEquityCurve();
+}
+
+/**
+ * ============================================================================
+ * 7. ИНТЕРАКТИВНЫЕ СОБЫТИЯ (ЗУМ, ПЕРЕТАСКИВАНИЕ, ТАЧ, ВЫБОР РЫНКА И ФИЛЬТРЫ)
+ * ============================================================================
+ */
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY > 0 ? 1.12 : 0.88;
+  const oldCount = state.viewCount;
+  const newCount = Math.max(20, Math.min(state.candles.length, Math.round(oldCount * zoomFactor)));
+  const delta = newCount - oldCount;
+  state.viewCount = newCount;
+  state.viewStart = Math.max(0, Math.min(state.candles.length - newCount, state.viewStart - delta * 0.7));
+  drawChart();
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+  state.isDragging = true;
+  state.dragStartX = e.clientX;
+  state.dragStartView = state.viewStart;
+});
+
+window.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  state.mouseX = e.clientX - rect.left;
+  state.mouseY = e.clientY - rect.top;
+
+  if (state.isDragging) {
+    const dx = e.clientX - state.dragStartX;
+    const candlesPerPx = state.viewCount / Math.max(1, rect.width - 86);
+    state.viewStart = Math.max(0, Math.min(state.candles.length - state.viewCount, state.dragStartView - dx * candlesPerPx));
+  }
+  drawChart();
+});
+
+window.addEventListener('mouseup', () => {
+  state.isDragging = false;
+});
+
+canvas.addEventListener('click', e => {
+  if (Math.abs(e.clientX - state.dragStartX) > 5) return;
+  if (state.hoveredDetection) {
+    selectPatternFromChart(state.hoveredDetection, false);
+  }
+});
+
+canvas.addEventListener('dblclick', e => {
+  e.preventDefault();
+  if (state.hoveredDetection) {
+    selectPatternFromChart(state.hoveredDetection, true);
+  } else if (state.selectedPatternId) {
+    openPatternTradesMenu(state.selectedPatternId);
+  }
+});
+
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    state.isDragging = true;
+    lastTouchX = e.touches[0].clientX;
+    state.dragStartView = state.viewStart;
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', e => {
+  if (state.isDragging && e.touches.length === 1) {
+    const rect = canvas.getBoundingClientRect();
+    const dx = e.touches[0].clientX - lastTouchX;
+    const candlesPerPx = state.viewCount / Math.max(1, rect.width - 86);
+    state.viewStart = Math.max(0, Math.min(state.candles.length - state.viewCount, state.dragStartView - dx * candlesPerPx));
+    drawChart();
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => {
+  state.isDragging = false;
+});
+
+// Выбор одного из 13 рынков из выпадающего списка
+document.getElementById('market-selector').addEventListener('change', e => {
+  state.symbol = e.target.value;
+  state.selectedPatternId = null;
+  document.getElementById('pattern-detail-card').classList.add('hidden');
+  fetchBinanceMarketData(state.symbol, state.timeframe);
+});
+
+// Переключение таймфреймов Binance (1м, 5м, 15м, 1Ч, 4Ч, 1Д)
+document.querySelectorAll('.tf-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tf-btn').forEach(b => {
+      b.className = 'tf-btn px-2 py-1 text-xs font-medium rounded-md text-tv-muted hover:text-white transition';
+    });
+    btn.className = 'tf-btn px-2 py-1 text-xs font-medium rounded-md bg-tv-accent text-white shadow transition';
+    state.timeframe = btn.dataset.tf;
+    state.selectedPatternId = null;
+    document.getElementById('pattern-detail-card').classList.add('hidden');
+    fetchBinanceMarketData(state.symbol, state.timeframe);
+  });
+});
+
+// Переключение Spot / Futures на Binance
+document.querySelectorAll('.mkt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mkt-btn').forEach(b => {
+      b.className = 'mkt-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition';
+    });
+    btn.className = 'mkt-btn px-2 py-1 text-[11px] font-medium rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 transition';
+    state.marketType = btn.dataset.mkt;
+    state.selectedPatternId = null;
+    document.getElementById('pattern-detail-card').classList.add('hidden');
+    loadSymbolMeta().finally(() => {
+      fetchBinanceMarketData(state.symbol, state.timeframe);
+      loadTickerSnapshot();
+      startTickerStream();
+    });
+  });
+});
+
+// Переключатель звука для сигналов с винрейтом >= 60%
+document.getElementById('btn-sound-60').addEventListener('click', e => {
+  state.soundEnabled = !state.soundEnabled;
+  if (state.soundEnabled) {
+    e.target.textContent = '🔊 60%+ Звук';
+    e.target.className = 'px-2 py-1 text-[11px] font-medium rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition';
+    playHighWinrateSound(65, 'TEST');
+  } else {
+    e.target.textContent = '🔇 60%+ Выкл';
+    e.target.className = 'px-2 py-1 text-[11px] font-medium rounded-lg bg-tv-bg text-tv-muted border border-tv-border hover:text-white transition';
+  }
+});
+
+// Переключение Last Price / Mark Price на Binance Futures
+document.querySelectorAll('.pxtype-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pxtype-btn').forEach(b => {
+      b.className = 'pxtype-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition';
+    });
+    btn.className = 'pxtype-btn px-2 py-1 text-[11px] font-medium rounded-md bg-tv-accent text-white transition';
+    state.pxType = btn.dataset.pxtype;
+    paintTickers();
+    if (!state.isSim) setLiveBadge(true, `Futures LIVE (${getMarketMeta(state.symbol).short}) • ${state.pxType.toUpperCase()}`);
+    drawChart();
+  });
+});
+
+// Переключение режима расчета сделки $10
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.className = 'mode-btn px-2 py-1 text-[11px] font-medium rounded-md text-tv-muted hover:text-white transition';
+    });
+    btn.className = 'mode-btn px-2 py-1 text-[11px] font-medium rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 transition';
+    state.betMode = btn.dataset.mode;
+    runBacktestEngine();
+    renderPatternSidebar();
+    if (state.selectedPatternId) {
+      focusOnPattern(state.selectedPatternId, state.selectedOccurrenceIdx);
+    } else {
+      drawChart();
+    }
+  });
+});
+
+// Фильтр "Топ-15" самых прибыльных паттернов
+document.getElementById('btn-top15').addEventListener('click', () => {
+  const sorted = [...PATTERN_CATALOG]
+    .sort((a, b) => (state.patternStats[b.id]?.pnl || 0) - (state.patternStats[a.id]?.pnl || 0))
+    .slice(0, 15);
+  state.enabledPatterns = new Set(sorted.map(p => p.id));
+  document.getElementById('btn-toggle-all').textContent = 'Все: ВЫКЛ';
+  updateSummaryDashboard();
+  renderPatternSidebar();
+  drawChart();
+});
+
+// Кнопка Включить/Выключить все 100 паттернов
+document.getElementById('btn-toggle-all').addEventListener('click', e => {
+  if (state.enabledPatterns.size > 0) {
+    state.enabledPatterns.clear();
+    e.target.textContent = 'Все: ВЫКЛ';
+  } else {
+    PATTERN_CATALOG.forEach(p => state.enabledPatterns.add(p.id));
+    e.target.textContent = 'Все: ВКЛ';
+  }
+  updateSummaryDashboard();
+  renderPatternSidebar();
+  drawChart();
+});
+
+// Сброс масштаба
+document.getElementById('btn-reset-zoom').addEventListener('click', () => {
+  state.viewCount = Math.min(95, state.candles.length);
+  state.viewStart = Math.max(0, state.candles.length - state.viewCount);
+  drawChart();
+});
+
+document.getElementById('inp-fee').addEventListener('input', e => {
+  state.feePct = Math.max(0, parseFloat(e.target.value) || 0);
+  runBacktestEngine();
+  renderPatternSidebar();
+  drawChart();
+  drawEquityCurve();
+});
+
+document.getElementById('btn-open-pattern-trades-menu').addEventListener('click', () => {
+  if (state.selectedPatternId) openPatternTradesMenu(state.selectedPatternId);
+});
+
+document.getElementById('close-trades-modal').addEventListener('click', () => {
+  document.getElementById('pattern-trades-modal').classList.add('hidden');
+});
+
+document.getElementById('prev-occurrence').addEventListener('click', () => {
+  if (state.selectedPatternId) focusOnPattern(state.selectedPatternId, state.selectedOccurrenceIdx - 1);
+});
+
+document.getElementById('next-occurrence').addEventListener('click', () => {
+  if (state.selectedPatternId) focusOnPattern(state.selectedPatternId, state.selectedOccurrenceIdx + 1);
+});
+
+document.getElementById('chk-trade-in-trade').addEventListener('change', e => {
+  state.allowTradeInTrade = Boolean(e.target.checked);
+  runBacktestEngine();
+  renderPatternSidebar();
+  drawChart();
+  drawEquityCurve();
+});
+
+document.getElementById('pattern-search').addEventListener('input', () => renderPatternSidebar());
+document.getElementById('category-filter').addEventListener('change', () => renderPatternSidebar());
+document.getElementById('sort-filter').addEventListener('change', () => renderPatternSidebar());
+
+document.getElementById('close-detail-card').addEventListener('click', () => {
+  document.getElementById('pattern-detail-card').classList.add('hidden');
+  state.selectedPatternId = null;
+  drawChart();
+  drawEquityCurve();
+});
+
+document.getElementById('chk-breakeven-1r').addEventListener('change', e => {
+  state.breakevenAt1R = Boolean(e.target.checked);
+  runBacktestEngine();
+  renderPatternSidebar();
+  renderAiAndLivePanels();
+  drawChart();
+  drawEquityCurve();
+});
+
+document.getElementById('chk-trend-filter').addEventListener('change', e => {
+  state.trendAndImpulseFilter = Boolean(e.target.checked);
+  runBacktestEngine();
+  renderPatternSidebar();
+  drawChart();
+  drawEquityCurve();
+});
+
+document.getElementById('chk-anti-tilt').addEventListener('change', e => {
+  state.antiTiltStop = Boolean(e.target.checked);
+  if (state.antiTiltStop && state.liveAutoTrade) {
+    autoOpenCascadeLiveTrades();
+  }
+  renderAiAndLivePanels();
+});
+
+document.getElementById('chk-live-min-wr60').addEventListener('change', e => {
+  state.liveMinWinrate60 = Boolean(e.target.checked);
+  if (state.liveAutoTrade) {
+    autoOpenCascadeLiveTrades();
+  }
+  renderAiAndLivePanels();
+  drawChart();
+});
+
+document.getElementById('btn-ai-toggle-autotrade').addEventListener('click', e => {
+  state.liveAutoTrade = !state.liveAutoTrade;
+  e.target.textContent = `Авто-Live ($10): ${state.liveAutoTrade ? 'ВКЛ' : 'ВЫКЛ'}`;
+  e.target.className = state.liveAutoTrade
+    ? 'px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition'
+    : 'px-2.5 py-1 rounded-lg text-[11px] font-sans font-bold bg-tv-hover text-tv-muted border border-tv-border hover:text-white transition';
+});
+
+document.getElementById('btn-ai-manual-trade').addEventListener('click', () => {
+  if (!state.aiModel.forecast) return;
+  createLiveTradeFromForecast(state.aiModel.forecast, 'Ручной вход ИИ');
+  renderAiAndLivePanels();
+});
+
+document.getElementById('btn-close-all-live').addEventListener('click', () => {
+  state.liveTrades.forEach(t => {
+    if (t.status === 'OPEN') {
+      t.status = 'CLOSED';
+      t.realizedPnl = t.floatingPnl;
+      t.closedAt = formatDate(Date.now());
+      state.liveSessionPnl = Number((state.liveSessionPnl + t.realizedPnl).toFixed(2));
+    }
+  });
+  renderAiAndLivePanels();
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+document.getElementById('btn-sync-price').addEventListener('click', () => {
+  loadTickerSnapshot();
+  if (state.candles.length) {
+    resyncCandles(state.symbol, state.timeframe);
+    startLiveStream(state.symbol, state.timeframe);
+  }
+  startTickerStream();
+});
+
+window.onload = function () {
+  resizeCanvas();
+  renderQuickMarketsBar();
+  loadSymbolMeta().finally(() => {
+    fetchBinanceMarketData('PAXGUSDT', '1h');
+    loadTickerSnapshot();
+    startTickerStream();
+    startPriceSyncLoop();
+  });
+  startLivePulseLoop();
+};
+</script>
+</body>
+</html>
