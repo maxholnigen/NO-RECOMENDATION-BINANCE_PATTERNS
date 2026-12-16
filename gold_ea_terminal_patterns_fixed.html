@@ -1,0 +1,3013 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="cyberpunk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Multi-Strategy EA v1.00 — XAU/USD AI Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       СИСТЕМА ТЕМ ОФОРМЛЕНИЯ НА БАЗЕ CSS-ПЕРЕМЕННЫХ (:root & [data-theme])
+       ========================================================================= */
+    :root,
+    [data-theme="cyberpunk"] {
+      --bg-app: #090d16;
+      --bg-header: rgba(14, 19, 31, 0.88);
+      --bg-panel: #0e131f;
+      --bg-card: rgba(20, 27, 45, 0.78);
+      --bg-card-solid: #141b2d;
+      --bg-input: #0a0f1a;
+      --bg-hover: rgba(245, 158, 11, 0.12);
+      --border-main: #222d46;
+      --border-accent: rgba(245, 158, 11, 0.45);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #f59e0b;
+      --accent-secondary: #fbbf24;
+      --accent-contrast: #090d16;
+      --accent-glow: 0 0 18px rgba(245, 158, 11, 0.28);
+      --glass-blur: blur(12px);
+      --radius-card: 12px;
+      --scrollbar-thumb: #2b3856;
+
+      /* Переменные графика Canvas */
+      --chart-bg: #080b12;
+      --chart-grid: #151d2e;
+      --chart-axis-text: #64748b;
+      --candle-bull: #10b981;
+      --candle-bear: #ef4444;
+      --ema-color: #38bdf8;
+      --bb-color: rgba(251, 146, 60, 0.50);
+      --ichi-fill: rgba(168, 85, 247, 0.10);
+      --crt-scanline: rgba(245, 158, 11, 0.015);
+    }
+
+    [data-theme="institutional"] {
+      --bg-app: #131722;
+      --bg-header: #1e222d;
+      --bg-panel: #171b26;
+      --bg-card: #1e222d;
+      --bg-card-solid: #1e222d;
+      --bg-input: #131722;
+      --bg-hover: #2a2e39;
+      --border-main: #2a2e39;
+      --border-accent: #2962ff;
+      --text-primary: #d1d4dc;
+      --text-secondary: #868993;
+      --text-muted: #5d606b;
+      --accent-primary: #2962ff;
+      --accent-secondary: #5b9cf6;
+      --accent-contrast: #ffffff;
+      --accent-glow: none;
+      --glass-blur: none;
+      --radius-card: 6px;
+      --scrollbar-thumb: #363a45;
+
+      /* Переменные графика Canvas */
+      --chart-bg: #131722;
+      --chart-grid: #1e222d;
+      --chart-axis-text: #787b86;
+      --candle-bull: #089981;
+      --candle-bear: #f23645;
+      --ema-color: #2962ff;
+      --bb-color: rgba(255, 152, 0, 0.55);
+      --ichi-fill: rgba(41, 98, 255, 0.08);
+      --crt-scanline: transparent;
+    }
+
+    [data-theme="matrix"] {
+      --bg-app: #040806;
+      --bg-header: rgba(7, 15, 11, 0.92);
+      --bg-panel: #070e0a;
+      --bg-card: rgba(10, 22, 16, 0.85);
+      --bg-card-solid: #0a1610;
+      --bg-input: #030705;
+      --bg-hover: rgba(16, 185, 129, 0.14);
+      --border-main: #133122;
+      --border-accent: rgba(16, 185, 129, 0.55);
+      --text-primary: #d1fae5;
+      --text-secondary: #6ee7b7;
+      --text-muted: #34d399;
+      --accent-primary: #10b981;
+      --accent-secondary: #34d399;
+      --accent-contrast: #030705;
+      --accent-glow: 0 0 20px rgba(16, 185, 129, 0.32);
+      --glass-blur: blur(8px);
+      --radius-card: 8px;
+      --scrollbar-thumb: #164e34;
+
+      /* Переменные графика Canvas */
+      --chart-bg: #030705;
+      --chart-grid: #0c2117;
+      --chart-axis-text: #34d399;
+      --candle-bull: #00ff88;
+      --candle-bear: #ff3366;
+      --ema-color: #00e5ff;
+      --bb-color: rgba(52, 211, 153, 0.45);
+      --ichi-fill: rgba(16, 185, 129, 0.11);
+      --crt-scanline: rgba(16, 185, 129, 0.035);
+    }
+
+    [data-theme="daylight"] {
+      --bg-app: #f1f5f9;
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-panel: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-solid: #ffffff;
+      --bg-input: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border-main: #cbd5e1;
+      --border-accent: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-primary: #0284c7;
+      --accent-secondary: #0369a1;
+      --accent-contrast: #ffffff;
+      --accent-glow: 0 4px 14px rgba(2, 132, 199, 0.16);
+      --glass-blur: blur(10px);
+      --radius-card: 10px;
+      --scrollbar-thumb: #94a3b8;
+
+      /* Переменные графика Canvas */
+      --chart-bg: #ffffff;
+      --chart-grid: #e2e8f0;
+      --chart-axis-text: #475569;
+      --candle-bull: #0d9488;
+      --candle-bear: #e11d48;
+      --ema-color: #0284c7;
+      --bb-color: rgba(217, 119, 6, 0.55);
+      --ichi-fill: rgba(99, 102, 241, 0.10);
+      --crt-scanline: transparent;
+    }
+
+    /* =========================================================================
+       БАЗОВЫЕ СТИЛИ, ТИПОГРАФИКА И КАСТОМНЫЕ СКРОЛЛБАРЫ
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      transition: background-color 0.22s ease, border-color 0.22s ease, color 0.18s ease, box-shadow 0.22s ease;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Кастомные скроллбары */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-app);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+
+    /* Компоненты терминала */
+    .ea-header {
+      background: var(--bg-header);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border-main);
+    }
+
+    .ea-panel {
+      background: var(--bg-panel);
+      border-color: var(--border-main);
+    }
+
+    .ea-card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-main);
+      border-radius: var(--radius-card);
+    }
+
+    .ea-card-accent {
+      border-color: var(--border-accent);
+      box-shadow: var(--accent-glow);
+    }
+
+    .ea-brand-badge {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: var(--accent-contrast);
+      box-shadow: var(--accent-glow);
+    }
+
+    .ea-btn-primary {
+      background: var(--accent-primary);
+      color: var(--accent-contrast);
+      box-shadow: var(--accent-glow);
+      font-weight: 700;
+    }
+    .ea-btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-0.5px);
+    }
+
+    .ea-btn-secondary {
+      background: var(--bg-card-solid);
+      color: var(--text-primary);
+      border: 1px solid var(--border-main);
+    }
+    .ea-btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+    }
+
+    .ea-input,
+    .ea-select {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      outline: none;
+    }
+    .ea-input:focus,
+    .ea-select:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
+    }
+
+    /* Переключатели стратегий (Toggle Switches) */
+    .ea-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .ea-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .ea-switch-track {
+      width: 34px;
+      height: 18px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-main);
+      border-radius: 999px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .ea-switch-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .ea-switch input:checked + .ea-switch-track {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      box-shadow: var(--accent-glow);
+    }
+    .ea-switch input:checked + .ea-switch-track::after {
+      transform: translateX(16px);
+      background: var(--accent-contrast);
+    }
+
+    /* Подсветка карточки стратегии при включении */
+    .strategy-card.is-active {
+      border-left: 3px solid var(--accent-primary);
+    }
+    .strategy-card:not(.is-active) {
+      opacity: 0.65;
+    }
+
+    /* Вкладки */
+    .bottom-tab-btn {
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+    }
+    .bottom-tab-btn:hover {
+      color: var(--text-primary);
+    }
+    .bottom-tab-btn.active-tab {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+
+    /* Таблицы */
+    .ea-table thead tr {
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-main);
+    }
+    .ea-table tbody tr {
+      border-bottom: 1px solid var(--border-main);
+    }
+    .ea-table tbody tr:hover {
+      background: var(--bg-hover);
+    }
+
+    /* Анимация пульсации статуса ИИ */
+    @keyframes aiPulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .ai-live-dot {
+      animation: aiPulseRing 1.8s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ ТЕРМИНАЛА + ПЕРЕКЛЮЧАТЕЛЬ ТЕМ (THEME SWITCHER) -->
+  <header class="ea-header px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="ea-brand-badge w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm tracking-tight">
+        XAU
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight" style="color: var(--text-primary);">Gold Multi-Strategy EA</h1>
+          <span class="px-1.5 py-0.5 text-[10px] font-mono-code rounded border" style="background: var(--bg-hover); color: var(--accent-primary); border-color: var(--border-accent);">v1.00 BINANCE VISION</span>
+        </div>
+        <p class="text-[11px]" style="color: var(--text-secondary);">Только реальные klines с data-api.binance.vision • Депозит $10.00 • AI Облака SL/TP</p>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ ГРУППА: ПЕРЕКЛЮЧАТЕЛЬ СТИЛЕЙ + КНОПКИ УПРАВЛЕНИЯ -->
+    <div class="flex flex-wrap items-center gap-2">
+      
+      <!-- Переключатель визуальных тем оформления -->
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg border" style="background: var(--bg-input); border-color: var(--border-main);">
+        <span class="text-[11px] font-semibold hidden md:inline" style="color: var(--text-secondary);">🎨 Стиль:</span>
+        <select id="theme-selector" onchange="setTheme(this.value)" class="bg-transparent text-xs font-semibold outline-none cursor-pointer pr-1" style="color: var(--accent-primary);" title="Выбрать стиль терминала">
+          <option value="cyberpunk" style="background:#0e131f; color:#fbbf24;">⚡ Cyberpunk Gold</option>
+          <option value="institutional" style="background:#1e222d; color:#d1d4dc;">🏛 Institutional Pro</option>
+          <option value="matrix" style="background:#070e0a; color:#34d399;">📟 Emerald Matrix</option>
+          <option value="daylight" style="background:#ffffff; color:#0f172a;">☀ Clean Daylight</option>
+        </select>
+      </div>
+
+      <button onclick="fetchBinanceAndBacktest(true)" class="ea-btn-primary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition">
+        <span>📊</span>
+        <span>Загрузить & Бэктест ($10)</span>
+      </button>
+
+      <button id="btn-ai-toggle" onclick="toggleAILiveBot()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
+        <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-white ai-live-dot"></span>
+        <span id="ai-btn-text">🤖 Live Опрос: ВКЛ</span>
+      </button>
+
+      <!-- Скорость -->
+      <div class="flex items-center rounded-lg p-0.5 border" style="background: var(--bg-input); border-color: var(--border-main);">
+        <button onclick="setSpeed(1)" id="speed-1" class="speed-btn px-2 py-1 rounded-md text-xs font-mono-code font-bold">x1</button>
+        <button onclick="setSpeed(5)" id="speed-5" class="speed-btn px-2 py-1 rounded-md text-xs font-mono-code">x5</button>
+        <button onclick="setSpeed(20)" id="speed-20" class="speed-btn px-2 py-1 rounded-md text-xs font-mono-code">x20</button>
+      </div>
+
+      <button onclick="stepSimulation()" class="ea-btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="Шаг на 1 следующую реальную свечу">
+        ⏭ +1
+      </button>
+
+      <button onclick="downloadHTMLFile()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1 transition shadow-sm">
+        <span>💾</span>
+        <span class="hidden sm:inline">Скачать HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ПАНЕЛЬ ЗАГРУЗКИ РЕАЛЬНЫХ ДАННЫХ BINANCE VISION -->
+  <section class="ea-panel border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-semibold" style="color: var(--accent-primary);">🌐 Binance Vision API:</span>
+      <select id="bn-symbol-select" onchange="onSymbolPresetChange()" class="ea-select px-2 py-1 font-mono-code text-xs font-bold">
+        <option value="PAXGUSDT" selected>PAXGUSDT (Gold)</option>
+        <option value="BTCUSDT">BTCUSDT</option>
+        <option value="ETHUSDT">ETHUSDT</option>
+        <option value="SOLUSDT">SOLUSDT</option>
+        <option value="BNBUSDT">BNBUSDT</option>
+        <option value="CUSTOM">Свой символ...</option>
+      </select>
+      <input type="text" id="bn-symbol-custom" value="PAXGUSDT" placeholder="Символ, напр. XAUTUSDT" class="ea-input px-2 py-1 w-28 font-mono-code text-xs uppercase">
+
+      <select id="bn-interval" class="ea-select px-2 py-1 font-mono-code text-xs">
+        <option value="1m">1m</option>
+        <option value="3m">3m</option>
+        <option value="5m">5m</option>
+        <option value="15m" selected>15m</option>
+        <option value="30m">30m</option>
+        <option value="1h">1h</option>
+        <option value="4h">4h</option>
+      </select>
+
+      <label class="flex items-center gap-1 text-[11px]" style="color: var(--text-secondary);">
+        <span>Свечей:</span>
+        <input type="number" id="bn-limit" value="350" min="60" max="1000" step="10" class="ea-input px-2 py-1 w-16 font-mono-code text-xs">
+      </label>
+
+      <label class="flex items-center gap-1 text-[11px]" style="color: var(--text-secondary);">
+        <span>С даты:</span>
+        <input type="datetime-local" id="bn-start-dt" class="ea-input px-1.5 py-1 font-mono-code text-[11px]">
+      </label>
+
+      <label class="flex items-center gap-1 text-[11px]" style="color: var(--text-secondary);">
+        <span>По дату:</span>
+        <input type="datetime-local" id="bn-end-dt" class="ea-input px-1.5 py-1 font-mono-code text-[11px]">
+      </label>
+
+      <button onclick="fetchBinanceAndBacktest(true)" class="ea-btn-secondary px-2.5 py-1 rounded text-xs font-semibold">
+        ⟳ Загрузить klines
+      </button>
+
+      <a id="bn-archive-link" href="https://data.binance.vision/data/spot/daily/klines/PAXGUSDT/15m/" target="_blank" rel="noopener noreferrer" class="underline text-[11px] font-mono-code" style="color: var(--text-secondary);" title="Открыть директорию дневных архивов Binance Vision">
+        Архив Vision ↗
+      </a>
+    </div>
+
+    <div id="bn-fetch-status" class="text-[11px] font-mono-code" style="color: var(--text-secondary);">
+      Источник: data-api.binance.vision
+    </div>
+  </section>
+
+  <!-- БАННЕР ОШИБКИ СЕТИ / CORS (БЕЗ ФЕЙКОВОГО ФОЛБЭКА) -->
+  <div id="bn-error-banner" class="hidden mx-3 mt-2 p-2.5 rounded-lg border border-rose-500/60 bg-rose-950/50 text-rose-200 text-xs flex flex-wrap items-center justify-between gap-2">
+    <div id="bn-error-text" class="font-mono-code"></div>
+    <button onclick="fetchBinanceAndBacktest(true)" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+      Повторить запрос к Binance
+    </button>
+  </div>
+
+  <!-- ПАНЕЛЬ СТАТИСТИКИ СЧЕТА И ВИНРЕЙТА ($10.00) -->
+  <section class="ea-panel border-b px-3 py-2 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Старт Депозит</div>
+      <div class="text-sm font-mono-code font-bold">$10.00</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Итоговый Баланс</div>
+      <div id="stat-balance" class="text-sm font-mono-code font-bold">$10.00</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Эквити (Live)</div>
+      <div id="stat-equity" class="text-sm font-mono-code font-bold" style="color: var(--accent-primary);">$10.00</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Чистая Прибыль</div>
+      <div id="stat-pnl" class="text-sm font-mono-code font-bold text-emerald-500">+$0.00 (0.0%)</div>
+    </div>
+    <div class="ea-card ea-card-accent px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--accent-primary);">Винрейт (Win Rate)</div>
+      <div id="stat-winrate" class="text-sm font-mono-code font-bold text-sky-500">0.0%</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Profit Factor / DD</div>
+      <div id="stat-pf-dd" class="text-xs font-mono-code font-bold text-purple-400 mt-0.5">PF 0.00 • DD 0%</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Сделки (+ / − / Откр)</div>
+      <div id="stat-trades" class="text-xs font-mono-code font-bold mt-0.5">0W / 0L / 0</div>
+    </div>
+    <div class="ea-card px-2.5 py-1.5">
+      <div class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">Символ • Свеча</div>
+      <div id="stat-price" class="text-xs font-mono-code font-bold mt-0.5" style="color: var(--accent-primary);">PAXGUSDT • #0</div>
+    </div>
+  </section>
+
+  <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0">
+    
+    <!-- ЛЕВАЯ/ЦЕНТРАЛЬНАЯ ЧАСТЬ: ГРАФИК + ВКЛАДКИ -->
+    <div class="lg:col-span-8 xl:col-span-9 flex flex-col border-r" style="border-color: var(--border-main);">
+      
+      <!-- Панель инструментов графика -->
+      <div class="ea-panel border-b px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-semibold" style="color: var(--text-secondary);">Слои графика:</span>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-clouds" checked onchange="drawChart()" class="accent-emerald-500 rounded">
+            <span class="text-emerald-500 font-semibold">☁ Облака SL/TP</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-history-clouds" checked onchange="drawChart()" class="accent-sky-500 rounded">
+            <span class="text-sky-400 font-semibold">☁ Облака прошлых сделок</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-backtest-lines" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span style="color: var(--accent-primary);">Линии сделок истории</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-ema" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span class="text-sky-500">EMA</span>/<span class="text-orange-400">BB</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-ichimoku" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span class="text-purple-400">Ichimoku</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-ict" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span class="text-teal-500">ICT FVG/OB</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-signals" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span>Стрелки BUY/SELL</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="layer-patterns" checked onchange="drawChart()" class="accent-amber-500 rounded">
+            <span style="color: var(--accent-secondary);">Паттерны</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="zoomChart(1.2)" class="ea-btn-secondary px-2 py-0.5 rounded font-mono-code" title="Приблизить">+</button>
+          <button onclick="zoomChart(0.8)" class="ea-btn-secondary px-2 py-0.5 rounded font-mono-code" title="Отдалить">−</button>
+          <button onclick="resetView()" class="ea-btn-secondary px-2 py-0.5 rounded text-[11px]">Автофокус</button>
+        </div>
+      </div>
+
+      <!-- Контейнер HTML5 Canvas графика -->
+      <div id="chart-container" class="relative w-full h-[380px] sm:h-[440px]" style="background: var(--chart-bg);">
+        <canvas id="trading-canvas"></canvas>
+        <!-- Всплывающая подсказка при наведении на свечу -->
+        <div id="candle-tooltip" class="hidden pointer-events-none absolute top-2 left-2 ea-card px-2.5 py-1.5 text-[11px] font-mono-code shadow-xl z-10">
+        </div>
+        <!-- Живой плавающий бейдж ИИ-бота поверх графика -->
+        <div id="ai-hud-badge" class="pointer-events-none absolute top-2 right-16 ea-card border-emerald-500/40 px-2.5 py-1 text-[11px] font-mono-code text-emerald-400 shadow-lg flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="ai-hud-text">AI Scan: Ожидание тика...</span>
+        </div>
+        <!-- Уведомление -->
+        <div id="toast-box" class="hidden ea-btn-primary absolute bottom-3 right-3 text-xs px-3 py-2 rounded-lg shadow-lg transition-opacity z-20">
+        </div>
+      </div>
+
+      <!-- НИЖНЯЯ ПАНЕЛЬ: ВКЛАДКИ (ОТЧЕТ ВИНРЕЙТА БЭКТЕСТА / ОТКРЫТЫЕ / ИСТОРИЯ С ОБЛАКАМИ / КОД) -->
+      <div class="flex-1 flex flex-col ea-panel border-t min-h-[290px]">
+        <div class="flex flex-wrap items-center justify-between border-b px-3" style="border-color: var(--border-main);">
+          <div class="flex items-center gap-1 overflow-x-auto">
+            <button onclick="switchBottomTab('backtest')" id="tab-btn-backtest" class="bottom-tab-btn active-tab px-3 py-2 text-xs font-semibold whitespace-nowrap">
+              📊 Отчет бэктеста & Винрейт
+            </button>
+            <button onclick="switchBottomTab('open')" id="tab-btn-open" class="bottom-tab-btn px-3 py-2 text-xs font-semibold whitespace-nowrap">
+              Открытые позиции (<span id="open-count">0</span>)
+            </button>
+            <button onclick="switchBottomTab('history')" id="tab-btn-history" class="bottom-tab-btn px-3 py-2 text-xs font-semibold whitespace-nowrap">
+              ☁ Прошлые сделки & Облака SL/TP (<span id="history-count">0</span>)
+            </button>
+            <button onclick="switchBottomTab('code')" id="tab-btn-code" class="bottom-tab-btn px-3 py-2 text-xs font-semibold whitespace-nowrap">
+              &lt;/&gt; Код советника (JS / MQL5)
+            </button>
+          </div>
+          <button id="btn-copy-code" onclick="copyEACode()" class="hidden ea-btn-secondary px-2.5 py-1 my-1 rounded text-[11px] font-medium transition">
+            📋 Копировать код
+          </button>
+        </div>
+
+        <!-- Вкладка 0: Сводный отчет бэктеста и разбор Винрейта по стратегиям -->
+        <div id="tab-content-backtest" class="p-3 overflow-y-auto flex-1 max-h-[300px] space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- Крупная карточка итогового Винрейта -->
+            <div class="ea-card p-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold" style="color: var(--text-secondary);">Общий Винрейт (Win Rate)</span>
+                <span id="bt-badge-period" class="text-[10px] font-mono-code px-2 py-0.5 rounded" style="background: var(--bg-hover); color: var(--accent-primary);">Binance Klines</span>
+              </div>
+              <div class="my-2 flex items-baseline gap-3">
+                <span id="bt-big-winrate" class="text-3xl font-mono-code font-bold text-sky-500">0.0%</span>
+                <span id="bt-win-loss-ratio" class="text-xs font-mono-code" style="color: var(--text-secondary);">0 побед / 0 убытков</span>
+              </div>
+              <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--bg-input);">
+                <div id="bt-winrate-bar" class="bg-gradient-to-r from-sky-500 to-emerald-400 h-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Карточка результата разгона $10.00 -->
+            <div class="ea-card p-3 flex flex-col justify-between">
+              <span class="text-xs font-semibold" style="color: var(--text-secondary);">Проторговка депозита $10.00 (Лот 0.01)</span>
+              <div class="my-1.5 space-y-1 text-xs font-mono-code">
+                <div class="flex justify-between"><span style="color: var(--text-secondary);">Начальный баланс:</span><span class="font-semibold">$10.00</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-secondary);">Итоговый баланс:</span><span id="bt-final-bal" class="font-bold text-emerald-500">$10.00</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-secondary);">Макс. просадка (DD):</span><span id="bt-max-dd" class="text-rose-500">0.0%</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-secondary);">Profit Factor:</span><span id="bt-pf" style="color: var(--accent-primary);">0.00</span></div>
+              </div>
+            </div>
+
+            <!-- Разбор винрейта по каждой стратегии (S01-S13) -->
+            <div class="ea-card p-3">
+              <div class="text-xs font-semibold mb-1.5" style="color: var(--text-secondary);">Винрейт и PnL по стратегиям (S01–S13):</div>
+              <div id="bt-strategy-breakdown" class="space-y-1 text-[10px] font-mono-code max-h-[120px] overflow-y-auto pr-1">
+                <!-- Заполняется динамически из JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Расписание сигналов и торговых окон (UTC / локальное время) -->
+          <div class="ea-card p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold" style="color: var(--accent-primary);">🕒 Расписание сигналов и торговых сессий</span>
+              <span id="schedule-clock-live" class="text-[11px] font-mono-code" style="color: var(--text-secondary);">UTC: --:--:-- | Лок: --:--:--</span>
+            </div>
+            <div id="signal-schedule-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 text-[11px] font-mono-code">
+              <!-- Заполняется динамически из JS -->
+            </div>
+            <div class="mt-2.5 pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code" style="border-color: var(--border-main);">
+              <span style="color: var(--text-secondary);">Последние сигналы по свечам:</span>
+              <div id="recent-signals-schedule" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка 1: Открытые позиции -->
+        <div id="tab-content-open" class="hidden p-2 overflow-x-auto flex-1">
+          <table class="ea-table w-full text-left border-collapse text-xs font-mono-code">
+            <thead>
+              <tr class="text-[11px]">
+                <th class="py-1.5 px-2">Тикет</th>
+                <th class="py-1.5 px-2">Стратегия</th>
+                <th class="py-1.5 px-2">Тип</th>
+                <th class="py-1.5 px-2">Лот</th>
+                <th class="py-1.5 px-2">Цена входа</th>
+                <th class="py-1.5 px-2">SL (Облако)</th>
+                <th class="py-1.5 px-2">TP (Облако)</th>
+                <th class="py-1.5 px-2">AI Статус</th>
+                <th class="py-1.5 px-2 text-right">Прибыль ($)</th>
+                <th class="py-1.5 px-2 text-right">Действие</th>
+              </tr>
+            </thead>
+            <tbody id="open-orders-body">
+              <tr><td colspan="10" class="py-6 text-center font-sans" style="color: var(--text-muted);">Нет открытых позиций.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Вкладка 2: Список прошлых сделок с облаками Тейк-Профита и Стоп-Лосса -->
+        <div id="tab-content-history" class="hidden p-3 flex-1 max-h-[300px] overflow-y-auto space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold" style="color: var(--accent-primary);">
+              ☁ Список прошлых сделок с облаками Take Profit и Stop Loss (клик по сделке — фокус на графике)
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setHistoryViewMode('cards')" id="hist-view-cards" class="ea-btn-primary px-2 py-0.5 rounded text-[11px]">Карточки с облаками</button>
+              <button onclick="setHistoryViewMode('table')" id="hist-view-table" class="ea-btn-secondary px-2 py-0.5 rounded text-[11px]">Таблица</button>
+            </div>
+          </div>
+
+          <!-- Карточный список прошлых сделок с визуальными облаками TP и SL -->
+          <div id="past-trades-clouds-list" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div class="py-6 text-center text-xs col-span-full" style="color: var(--text-muted);">История сделок пуста.</div>
+          </div>
+
+          <!-- Табличный вид прошлых сделок с колонками облаков TP и SL -->
+          <div id="past-trades-table-wrap" class="hidden overflow-x-auto">
+            <table class="ea-table w-full text-left border-collapse text-xs font-mono-code">
+              <thead>
+                <tr class="text-[11px]">
+                  <th class="py-1.5 px-2">#</th>
+                  <th class="py-1.5 px-2">Режим</th>
+                  <th class="py-1.5 px-2">Стратегия</th>
+                  <th class="py-1.5 px-2">Тип</th>
+                  <th class="py-1.5 px-2">Вход</th>
+                  <th class="py-1.5 px-2">☁ TP Облако</th>
+                  <th class="py-1.5 px-2">☁ SL Облако</th>
+                  <th class="py-1.5 px-2">Выход</th>
+                  <th class="py-1.5 px-2">Причина закрытия</th>
+                  <th class="py-1.5 px-2 text-right">Результат ($)</th>
+                  <th class="py-1.5 px-2 text-right">Баланс ($)</th>
+                </tr>
+              </thead>
+              <tbody id="history-orders-body">
+                <tr><td colspan="11" class="py-6 text-center font-sans" style="color: var(--text-muted);">История сделок пуста.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Вкладка 3: Исходный код JS в стиле MQL5 -->
+        <div id="tab-content-code" class="hidden p-3 flex-1 overflow-y-auto max-h-[300px]" style="background: var(--bg-input);">
+          <pre id="ea-source-code" class="text-[11px] leading-relaxed font-mono-code whitespace-pre select-all" style="color: var(--accent-secondary);"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ: ЖИВОЙ ЛОГ ИИ-БОТА + INPUT-ПАРАМЕТРЫ СОВЕТНИКА -->
+    <aside class="lg:col-span-4 xl:col-span-3 ea-panel p-3 overflow-y-auto max-h-[calc(100vh-115px)] space-y-3">
+      
+      <!-- ПАНЕЛЬ ИИ-БОТА В LIVE-РЕЖИМЕ -->
+      <div class="ea-card ea-card-accent p-2.5 space-y-2">
+        <div class="flex items-center justify-between border-b pb-1.5" style="border-color: var(--border-main);">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm">🤖</span>
+            <span class="text-xs font-bold text-emerald-500 tracking-wide">AI LIVE BOT • АНАЛИТИКА</span>
+          </div>
+          <span id="ai-confidence-badge" class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">AI Conf: --%</span>
+        </div>
+
+        <!-- Прогнозное облако ИИ -->
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-code p-2 rounded-lg border" style="background: var(--bg-input); border-color: var(--border-main);">
+          <div>
+            <span class="block text-[9px]" style="color: var(--text-secondary);">AI ПРОГНОЗ TP ZONE</span>
+            <span id="ai-proj-tp" class="text-emerald-500 font-bold">+0.00 ($0.00)</span>
+          </div>
+          <div>
+            <span class="block text-[9px]" style="color: var(--text-secondary);">AI РИСК SL ZONE</span>
+            <span id="ai-proj-sl" class="text-rose-500 font-bold">-0.00 ($0.00)</span>
+          </div>
+        </div>
+
+        <!-- Мини-лог рассуждений ИИ в реальном времени -->
+        <div id="ai-live-log" class="h-28 overflow-y-auto border rounded-lg p-2 space-y-1.5 text-[11px] font-mono-code leading-snug" style="background: var(--bg-input); border-color: var(--border-main);">
+          <div style="color: var(--text-secondary);">[AI Init] Ожидание реальных свечей с data-api.binance.vision...</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between border-b pb-1.5 pt-1" style="border-color: var(--border-main);">
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-primary);">⚙ Параметры Советника (S01–S13)</span>
+        <span class="text-[10px] font-mono-code" style="color: var(--text-secondary);">Magic: 890000</span>
+      </div>
+
+      <!-- БЛОК GLOBAL (FIXED / ATR / SWING + BE + TRAILING) -->
+      <div class="ea-card p-2.5 space-y-2">
+        <div class="text-[11px] font-mono-code font-bold text-sky-500">input group "GLOBAL & RISK"</div>
+
+        <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded border cursor-pointer text-xs" style="background: var(--bg-input); border-color: var(--border-main);">
+          <span class="font-medium" style="color: var(--text-primary);">Разрешить ставку в бэктесте</span>
+          <input type="checkbox" id="inp-allow-backtest-bet" checked onchange="updateSettings()" class="accent-amber-500 w-3.5 h-3.5 rounded cursor-pointer">
+        </label>
+        
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">Лот (на $10 депо)</label>
+            <input type="number" id="inp-lot" value="0.01" step="0.01" min="0.01" max="0.20" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">Режим SL/TP</label>
+            <select id="inp-sltp-mode" onchange="updateSettings()" class="ea-select w-full px-1.5 py-1 font-mono-code text-xs">
+              <option value="MODE_FIXED">MODE_FIXED</option>
+              <option value="MODE_ATR" selected>MODE_ATR</option>
+              <option value="MODE_SWING">MODE_SWING</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-xs">
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">SL (Points)</label>
+            <input type="number" id="inp-sl-pts" value="250" step="50" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">TP (Points)</label>
+            <input type="number" id="inp-tp-pts" value="500" step="50" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">ATR Period</label>
+            <input type="number" id="inp-atr-period" value="14" min="5" max="50" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-xs pt-1 border-t" style="border-color: var(--border-main);">
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">BE_Trigger</label>
+            <input type="number" id="inp-be-trig" value="120" step="10" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">BE_Offset</label>
+            <input type="number" id="inp-be-off" value="20" step="5" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">TrailStart</label>
+            <input type="number" id="inp-trail-start" value="140" step="10" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">TrailDist (pts)</label>
+            <input type="number" id="inp-trail-dist" value="120" step="10" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] mb-0.5" style="color: var(--text-secondary);">TrailStep (pts)</label>
+            <input type="number" id="inp-trail-step" value="25" step="5" onchange="updateSettings()" class="ea-input w-full px-2 py-1 font-mono-code text-xs">
+          </div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S01: EMA CROSSOVER -->
+      <div id="card-s01" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold" style="color: var(--accent-primary);">S01 • EMA Crossover</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s01-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>FastEMA: <input type="number" id="s01-fast" value="20" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+          <div>SlowEMA: <input type="number" id="s01-slow" value="50" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S02: RSI + BOLLINGER BANDS -->
+      <div id="card-s02" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-purple-400">S02 • RSI + Bollinger Bands</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s02-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>Per: <input type="number" id="s02-period" value="14" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>OS: <input type="number" id="s02-os" value="32" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>OB: <input type="number" id="s02-ob" value="68" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S03: MACD MOMENTUM CROSS -->
+      <div id="card-s03" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-amber-400">S03 • MACD Cross</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s03-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>Fast: <input type="number" id="s03-fast" value="12" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>Slow: <input type="number" id="s03-slow" value="26" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>Sig: <input type="number" id="s03-sig" value="9" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S04–S07: LONDON / NY BREAKOUTS & SWING -->
+      <div id="card-s04" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-cyan-400">S04–S07 • London / NY Breakouts</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s04-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>RangeBars: <input type="number" id="s04-range" value="16" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+          <div>BufPts: <input type="number" id="s04-buf" value="30" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S08–S12: ORDER BLOCK & FVG RETESTS -->
+      <div id="card-s08" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-teal-400">S08–S12 • Order Block & FVG</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s08-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>OB_Look: <input type="number" id="s08-ob" value="40" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+          <div>FVG_Look: <input type="number" id="s08-fvg" value="15" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S15: ICHIMOKU CLOUD -->
+      <div id="card-s15" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-sky-400">S15 • Ichimoku Cloud</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s15-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>Ten: <input type="number" id="s15-tenkan" value="9" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>Kij: <input type="number" id="s15-kijun" value="26" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>Sen: <input type="number" id="s15-senkou" value="52" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S14: PRICE ACTION PATTERNS -->
+      <div id="card-s14" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold" style="color: var(--accent-secondary);">S14 • Price Action Patterns</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s14-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>MinBody: <input type="number" id="s14-min-body" value="0.05" step="0.01" onchange="updateSettings()" class="ea-input w-14 px-1"></div>
+          <div>WickRatio: <input type="number" id="s14-wick-ratio" value="2.0" step="0.1" onchange="updateSettings()" class="ea-input w-12 px-1"></div>
+        </div>
+      </div>
+
+      <!-- СТРАТЕГИЯ S13 / S23: ICT SILVER BULLET -->
+      <div id="card-s23" class="ea-card strategy-card is-active p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono-code font-bold text-emerald-500">S13 • ICT Silver Bullet</span>
+          <label class="ea-switch">
+            <input type="checkbox" id="s23-enable" checked onchange="updateSettings()">
+            <span class="ea-switch-track"></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1 text-[11px] font-mono-code" style="color: var(--text-secondary);">
+          <div>Swg: <input type="number" id="s23-swing" value="80" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>FVG: <input type="number" id="s23-fvg" value="15" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+          <div>OB: <input type="number" id="s23-ob" value="40" onchange="updateSettings()" class="ea-input w-10 px-1"></div>
+        </div>
+      </div>
+
+      <!-- Кнопки ручного входа / сброса -->
+      <div class="pt-1 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="manualTrade('BUY')" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm">BUY <span class="manual-sym-label">PAXGUSDT</span></button>
+          <button onclick="manualTrade('SELL')" class="py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm">SELL <span class="manual-sym-label">PAXGUSDT</span></button>
+        </div>
+        <button onclick="resetAccount()" class="ea-btn-secondary w-full py-1.5 rounded-lg text-xs font-semibold transition">
+          ↺ Перезапустить бэктест ($10.00)
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ СОВЕТНИКА, ТЕМЫ И СОСТОЯНИЕ СИМУЛЯТОРА ($10.00)
+    // =========================================================================
+    const INITIAL_DEPOSIT = 10.00;
+    const BINANCE_API_BASE = 'https://data-api.binance.vision/api/v3/klines';
+    const BINANCE_TICKER_BASE = 'https://data-api.binance.vision/api/v3/ticker/price';
+    const BINANCE_ARCHIVE_BASE = 'https://data.binance.vision/data/spot/daily/klines';
+
+    let currentTheme = document.documentElement.getAttribute('data-theme') || 'cyberpunk';
+    let historyViewMode = 'cards';
+
+    function setTheme(themeName) {
+      const validThemes = ['cyberpunk', 'institutional', 'matrix', 'daylight'];
+      currentTheme = validThemes.includes(themeName) ? themeName : 'cyberpunk';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      const sel = document.getElementById('theme-selector');
+      if (sel) sel.value = currentTheme;
+      renderSourceCodePreview();
+      if (typeof drawChart === 'function') drawChart();
+    }
+
+    function getThemeVar(varName, fallback = '') {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(varName);
+      return (val && val.trim()) ? val.trim() : fallback;
+    }
+
+    const EA_CONFIG = {
+      Symbol: 'PAXGUSDT',
+      Interval: '15m',
+      MagicBase: 890000,
+      Allow_Backtest_Bet: true,
+      Lot: 0.01,
+      ContractSize: 1,
+      Point: 0.01,
+      SL_TP_Mode: 'MODE_ATR',
+      Fixed_SL_Pts: 250,
+      Fixed_TP_Pts: 500,
+      ATR_Period: 14,
+      ATR_SL_Mult: 1.5,
+      ATR_TP_Mult: 3.1,
+      BE_Trigger_Pts: 120,
+      BE_Offset_Pts: 20,
+      Trail_Start_Pts: 140,
+      Trail_Dist_Pts: 120,
+      Trail_Step_Pts: 25,
+      MaxTradesPerStrat: 1,
+
+      S01_Enable: true, S01_FastEMA: 20, S01_SlowEMA: 50,
+      S02_Enable: true, S02_RSIPeriod: 14, S02_OS: 32, S02_OB: 68,
+      S03_Enable: true, S03_Fast: 12, S03_Slow: 26, S03_Signal: 9,
+      S04_Enable: true, S04_Range: 16, S04_BufPts: 30,
+      S08_Enable: true, S08_OBLook: 40, S08_FVGLook: 15,
+      S15_Enable: true, S15_Tenkan: 9, S15_Kijun: 26, S15_Senkou: 52,
+      S23_Enable: true, S23_SwingLookback: 80, S23_FVGLookback: 15, S23_OBLookback: 40,
+      S14_Enable: true, S14_MinBody: 0.05, S14_WickRatio: 2.0
+    };
+
+    const state = {
+      candles: [],
+      openOrders: [],
+      closedOrders: [],
+      signals: [],
+      fvgs: [],
+      orderBlocks: [],
+      patterns: [],
+      balance: INITIAL_DEPOSIT,
+      equity: INITIAL_DEPOSIT,
+      peakBalance: INITIAL_DEPOSIT,
+      maxDrawdownPct: 0,
+      ticketCounter: 1001,
+      aiBotActive: false,
+      speed: 1,
+      timerId: null,
+      pricePollIntervalMs: 1000,
+      isPollingPrice: false,
+      liveFrameId: null,
+      livePrice: null,
+      liveTargetPrice: null,
+      lastTickTime: 0,
+      visibleCount: 110,
+      scrollOffset: 0,
+      selectedClosedTicket: null,
+      aiPreviewZone: null,
+      isFetching: false
+    };
+
+    function getSignalScheduleConfig() {
+      return [
+        {
+          id: 'S01_EMA',
+          name: 'S01 EMA Cross',
+          windowUTC: '00:00–24:00 UTC',
+          startH: 0,
+          endH: 24,
+          desc: `EMA ${EA_CONFIG.S01_FastEMA}/${EA_CONFIG.S01_SlowEMA} • Каждая закрытая свеча`,
+          enabled: EA_CONFIG.S01_Enable
+        },
+        {
+          id: 'S02_RSI_BB',
+          name: 'S02 RSI + BB',
+          windowUTC: '00:00–24:00 UTC',
+          startH: 0,
+          endH: 24,
+          desc: `RSI(${EA_CONFIG.S02_RSIPeriod}) + BB(20, 1.9) • Развороты`,
+          enabled: EA_CONFIG.S02_Enable
+        },
+        {
+          id: 'S03_MACD',
+          name: 'S03 MACD Cross',
+          windowUTC: '00:00–24:00 UTC',
+          startH: 0,
+          endH: 24,
+          desc: `MACD(${EA_CONFIG.S03_Fast},${EA_CONFIG.S03_Slow},${EA_CONFIG.S03_Signal}) • Импульс`,
+          enabled: EA_CONFIG.S03_Enable
+        },
+        {
+          id: 'S04_S06_SESS',
+          name: 'S04/S06 Lon & NY',
+          windowUTC: '07–12 & 13–18 UTC',
+          startH: 7,
+          endH: 19,
+          desc: `Пробой диапазона (${EA_CONFIG.S04_Range} баров) на Лондоне/NY`,
+          enabled: EA_CONFIG.S04_Enable
+        },
+        {
+          id: 'S08_OB_FVG',
+          name: 'S08 Order Block',
+          windowUTC: '06:00–22:00 UTC',
+          startH: 6,
+          endH: 22,
+          desc: `Ретест OB (окно ${EA_CONFIG.S08_OBLook} баров)`,
+          enabled: EA_CONFIG.S08_Enable
+        },
+        {
+          id: 'S15_Ichimoku',
+          name: 'S15 Ichimoku',
+          windowUTC: '07:00–21:00 UTC',
+          startH: 7,
+          endH: 21,
+          desc: `Tenkan/Kijun (${EA_CONFIG.S15_Tenkan}/${EA_CONFIG.S15_Kijun}) + Облако Кумо`,
+          enabled: EA_CONFIG.S15_Enable
+        },
+        {
+          id: 'S14_PATTERNS',
+          name: 'S14 PA Patterns',
+          windowUTC: '00:00–24:00 UTC',
+          startH: 0,
+          endH: 24,
+          desc: 'Поглощение, Пин-бар, Внутренний бар, Двойное дно/вершина',
+          enabled: EA_CONFIG.S14_Enable
+        },
+        {
+          id: 'S13_ICT_SB',
+          name: 'S13 ICT Silver Bullet',
+          windowUTC: '08–11 & 14–16 UTC',
+          startH: 8,
+          endH: 17,
+          desc: `Ретест FVG (окно ${EA_CONFIG.S23_FVGLookback} баров)`,
+          enabled: EA_CONFIG.S23_Enable
+        },
+        {
+          id: 'LIVE_POLL',
+          name: 'Live Опрос Binance',
+          windowUTC: `Каждые ${(state.pricePollIntervalMs / 1000).toFixed(2)} сек`,
+          startH: 0,
+          endH: 24,
+          desc: `Синхронизация ${EA_CONFIG.Symbol} ${EA_CONFIG.Interval} + облака SL/TP`,
+          enabled: state.aiBotActive
+        }
+      ];
+    }
+
+    function renderSignalSchedule() {
+      const gridEl = document.getElementById('signal-schedule-grid');
+      const clockEl = document.getElementById('schedule-clock-live');
+      const recentEl = document.getElementById('recent-signals-schedule');
+      if (!gridEl) return;
+
+      const now = new Date();
+      const utcH = now.getUTCHours();
+      const utcTime = now.toISOString().slice(11, 19);
+      const locTime = now.toTimeString().slice(0, 8);
+      if (clockEl) {
+        clockEl.textContent = `UTC: ${utcTime} | Локальное: ${locTime}`;
+      }
+
+      const items = getSignalScheduleConfig();
+      gridEl.innerHTML = items.map(item => {
+        const isSessionNow = item.id === 'S04_S06_SESS'
+          ? ((utcH >= 7 && utcH <= 12) || (utcH >= 13 && utcH <= 18))
+          : item.id === 'S13_ICT_SB'
+            ? ((utcH >= 8 && utcH <= 11) || (utcH >= 14 && utcH <= 16))
+            : (utcH >= item.startH && utcH < item.endH);
+
+        const activeNow = item.enabled && isSessionNow;
+        const badgeText = !item.enabled ? 'ВЫКЛ' : (activeNow ? 'АКТИВНО' : 'ОЖИДАНИЕ');
+        const badgeStyle = !item.enabled
+          ? 'background: rgba(100,116,139,0.15); color: var(--text-muted);'
+          : activeNow
+            ? 'background: rgba(16,185,129,0.18); color: #10b981;'
+            : 'background: rgba(245,158,11,0.15); color: var(--accent-primary);';
+
+        return `
+          <div class="p-2 rounded border flex flex-col justify-between gap-1" style="background: var(--bg-input); border-color: ${activeNow ? 'var(--border-accent)' : 'var(--border-main)'};">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold truncate" style="color: var(--text-primary);">${item.name}</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold" style="${badgeStyle}">${badgeText}</span>
+            </div>
+            <div class="text-[10px]" style="color: var(--accent-secondary);">${item.windowUTC}</div>
+            <div class="text-[10px] leading-tight" style="color: var(--text-secondary);">${item.desc}</div>
+          </div>
+        `;
+      }).join('');
+
+      if (recentEl) {
+        const lastSigs = state.signals.slice(-6).reverse();
+        if (lastSigs.length === 0) {
+          recentEl.innerHTML = `<span style="color: var(--text-muted);">Сигналов пока нет</span>`;
+        } else {
+          recentEl.innerHTML = lastSigs.map(s => {
+            const tStr = s.time ? new Date(s.time).toISOString().slice(11, 16) + ' UTC' : `#${s.index}`;
+            const isBuy = s.type === 'BUY';
+            return `<span class="px-2 py-0.5 rounded text-[10px] border ${isBuy ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' : 'text-rose-400 border-rose-500/30 bg-rose-500/10'}">${tStr} • ${s.strategy} ${s.type} @ ${Number(s.price).toFixed(2)}</span>`;
+          }).join('');
+        }
+      }
+    }
+
+    function updateSpeedButtonsVisual() {
+      [1, 5, 20].forEach(spd => {
+        const btn = document.getElementById(`speed-${spd}`);
+        if (!btn) return;
+        const active = state.speed === spd;
+        btn.classList.toggle('font-bold', active);
+        btn.style.background = active ? 'var(--accent-primary)' : 'transparent';
+        btn.style.color = active ? 'var(--accent-contrast)' : 'var(--text-secondary)';
+      });
+    }
+
+    function getActiveSymbol() {
+      const sel = document.getElementById('bn-symbol-select');
+      const customInp = document.getElementById('bn-symbol-custom');
+      let sym = 'PAXGUSDT';
+      if (sel && sel.value === 'CUSTOM' && customInp) {
+        sym = (customInp.value || 'PAXGUSDT').trim().toUpperCase();
+      } else if (sel) {
+        sym = sel.value.trim().toUpperCase();
+        if (customInp && document.activeElement !== customInp) customInp.value = sym;
+      }
+      return sym || 'PAXGUSDT';
+    }
+
+    function onSymbolPresetChange() {
+      const sel = document.getElementById('bn-symbol-select');
+      const customInp = document.getElementById('bn-symbol-custom');
+      if (sel && customInp && sel.value !== 'CUSTOM') {
+        customInp.value = sel.value;
+      }
+      updateArchiveLink();
+    }
+
+    function updateArchiveLink() {
+      const sym = getActiveSymbol();
+      const interval = (document.getElementById('bn-interval') && document.getElementById('bn-interval').value) || '15m';
+      const link = document.getElementById('bn-archive-link');
+      if (link) {
+        link.href = `${BINANCE_ARCHIVE_BASE}/${sym}/${interval}/`;
+        link.textContent = `Архив ${sym}/${interval} ↗`;
+      }
+      document.querySelectorAll('.manual-sym-label').forEach(el => {
+        el.textContent = sym;
+      });
+    }
+
+    function showBinanceError(message) {
+      const banner = document.getElementById('bn-error-banner');
+      const textEl = document.getElementById('bn-error-text');
+      if (textEl) textEl.textContent = message;
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function hideBinanceError() {
+      const banner = document.getElementById('bn-error-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 2. ЗАГРУЗКА РЕАЛЬНЫХ KLINES С BINANCE VISION И ИСТОРИЧЕСКИЙ БЭКТЕСТ
+    // =========================================================================
+    function parseBinanceKlines(rawArray) {
+      if (!Array.isArray(rawArray)) return [];
+      return rawArray
+        .map((row, idx) => ({
+          index: idx,
+          time: Number(row[0]),
+          open: parseFloat(row[1]),
+          high: parseFloat(row[2]),
+          low: parseFloat(row[3]),
+          close: parseFloat(row[4]),
+          volume: parseFloat(row[5]),
+          closeTime: Number(row[6])
+        }))
+        .filter(c => Number.isFinite(c.open) && Number.isFinite(c.high) && Number.isFinite(c.low) && Number.isFinite(c.close));
+    }
+
+    function detectPriceActionPatterns(candles) {
+      state.patterns = [];
+      const n = candles.length;
+      if (n < 3) return;
+      const minBody = Math.max(0.0001, EA_CONFIG.S14_MinBody || 0.05);
+      const wickRatio = Math.max(1.2, EA_CONFIG.S14_WickRatio || 2.0);
+      for (let i = 1; i < n; i++) {
+        const prev = candles[i - 1];
+        const curr = candles[i];
+        const prevBody = Math.abs(prev.close - prev.open);
+        const currBody = Math.abs(curr.close - curr.open);
+        const upperWick = curr.high - Math.max(curr.open, curr.close);
+        const lowerWick = Math.min(curr.open, curr.close) - curr.low;
+        if (prev.close < prev.open && curr.close > curr.open && currBody >= minBody && curr.open <= prev.close && curr.close >= prev.open) {
+          state.patterns.push({ index: i, type: 'BUY', code: 'ENG_BULL', label: 'Бычье поглощение', price: curr.low, high: curr.high, low: curr.low });
+          continue;
+        }
+        if (prev.close > prev.open && curr.close < curr.open && currBody >= minBody && curr.open >= prev.close && curr.close <= prev.open) {
+          state.patterns.push({ index: i, type: 'SELL', code: 'ENG_BEAR', label: 'Медвежье поглощение', price: curr.high, high: curr.high, low: curr.low });
+          continue;
+        }
+        const bodySafe = Math.max(minBody, currBody);
+        if (lowerWick >= bodySafe * wickRatio && upperWick <= bodySafe * 0.8 && curr.close >= curr.open) {
+          state.patterns.push({ index: i, type: 'BUY', code: 'PIN_BULL', label: 'Бычий пин-бар', price: curr.low, high: curr.high, low: curr.low });
+          continue;
+        }
+        if (upperWick >= bodySafe * wickRatio && lowerWick <= bodySafe * 0.8 && curr.close <= curr.open) {
+          state.patterns.push({ index: i, type: 'SELL', code: 'PIN_BEAR', label: 'Медвежий пин-бар', price: curr.high, high: curr.high, low: curr.low });
+          continue;
+        }
+        if (curr.high <= prev.high && curr.low >= prev.low && prevBody >= minBody) {
+          if (prev.close > prev.open) {
+            state.patterns.push({ index: i, type: 'BUY', code: 'INSIDE_BULL', label: 'Внутренний бар (BUY)', price: curr.low, high: curr.high, low: curr.low });
+          } else if (prev.close < prev.open) {
+            state.patterns.push({ index: i, type: 'SELL', code: 'INSIDE_BEAR', label: 'Внутренний бар (SELL)', price: curr.high, high: curr.high, low: curr.low });
+          }
+        }
+      }
+      if (n >= 12) {
+        const recent = candles.slice(-12);
+        const lowsSorted = [...recent].sort((a, b) => a.low - b.low);
+        const l1 = lowsSorted[0], l2 = lowsSorted[1];
+        if (l1 && l2 && Math.abs(l1.index - l2.index) >= 3) {
+          const diffPct = Math.abs(l1.low - l2.low) / Math.max(0.01, l1.low);
+          const lastC = candles[n - 1];
+          if (diffPct <= 0.0018 && lastC.close > lastC.open) {
+            state.patterns.push({ index: n - 1, type: 'BUY', code: 'DOUBLE_BOT', label: 'Двойное дно', price: lastC.low, high: lastC.high, low: lastC.low });
+          }
+        }
+        const highsSorted = [...recent].sort((a, b) => b.high - a.high);
+        const h1 = highsSorted[0], h2 = highsSorted[1];
+        if (h1 && h2 && Math.abs(h1.index - h2.index) >= 3) {
+          const diffPctH = Math.abs(h1.high - h2.high) / Math.max(0.01, h1.high);
+          const lastC = candles[n - 1];
+          if (diffPctH <= 0.0018 && lastC.close < lastC.open) {
+            state.patterns.push({ index: n - 1, type: 'SELL', code: 'DOUBLE_TOP', label: 'Двойная вершина', price: lastC.high, high: lastC.high, low: lastC.low });
+          }
+        }
+      }
+    }
+
+    function detectMarketZones(candles) {
+      state.fvgs = [];
+      state.orderBlocks = [];
+      detectPriceActionPatterns(candles);
+      const n = candles.length;
+      for (let i = 2; i < n; i++) {
+        const c2 = candles[i - 2];
+        const c1 = candles[i - 1];
+        const c0 = candles[i];
+
+        if (c0.low > c2.high && c1.close > c1.open) {
+          state.fvgs.push({
+            type: 'BULL',
+            top: c0.low,
+            bottom: c2.high,
+            startIndex: i,
+            endIndex: Math.min(n + 60, i + 45),
+            used: false
+          });
+        } else if (c0.high < c2.low && c1.close < c1.open) {
+          state.fvgs.push({
+            type: 'BEAR',
+            top: c2.low,
+            bottom: c0.high,
+            startIndex: i,
+            endIndex: Math.min(n + 60, i + 45),
+            used: false
+          });
+        }
+
+        const body1 = Math.abs(c1.close - c1.open);
+        const body0 = Math.abs(c0.close - c0.open);
+        if (c1.close < c1.open && c0.close > c0.open && body0 > body1 * 1.4) {
+          state.orderBlocks.push({
+            type: 'BULL',
+            top: c1.high,
+            bottom: c1.low,
+            startIndex: i - 1,
+            endIndex: Math.min(n + 80, i + 55),
+            obUsed: false
+          });
+        } else if (c1.close > c1.open && c0.close < c0.open && body0 > body1 * 1.4) {
+          state.orderBlocks.push({
+            type: 'BEAR',
+            top: c1.high,
+            bottom: c1.low,
+            startIndex: i - 1,
+            endIndex: Math.min(n + 80, i + 55),
+            obUsed: false
+          });
+        }
+      }
+    }
+
+    function resetAccountStateOnly() {
+      state.openOrders = [];
+      state.closedOrders = [];
+      state.signals = [];
+      state.balance = INITIAL_DEPOSIT;
+      state.equity = INITIAL_DEPOSIT;
+      state.peakBalance = INITIAL_DEPOSIT;
+      state.maxDrawdownPct = 0;
+      state.ticketCounter = 1001;
+      state.scrollOffset = 0;
+      state.selectedClosedTicket = null;
+      state.aiPreviewZone = null;
+    }
+
+    async function fetchBinanceAndBacktest(showNotify = true) {
+      if (state.isFetching) return;
+      state.isFetching = true;
+      updateSettings();
+      updateArchiveLink();
+      hideBinanceError();
+
+      const symbol = getActiveSymbol();
+      const interval = (document.getElementById('bn-interval') && document.getElementById('bn-interval').value) || '15m';
+      const limitInp = document.getElementById('bn-limit');
+      const limit = Math.min(1000, Math.max(60, parseInt(limitInp && limitInp.value, 10) || 350));
+      if (limitInp) limitInp.value = limit;
+
+      EA_CONFIG.Symbol = symbol;
+      EA_CONFIG.Interval = interval;
+
+      const params = new URLSearchParams({ symbol, interval, limit: String(limit) });
+      const startDtVal = document.getElementById('bn-start-dt') && document.getElementById('bn-start-dt').value;
+      const endDtVal = document.getElementById('bn-end-dt') && document.getElementById('bn-end-dt').value;
+
+      if (startDtVal) {
+        const startMs = Date.parse(startDtVal);
+        if (!Number.isNaN(startMs)) params.set('startTime', String(startMs));
+      }
+      if (endDtVal) {
+        const endMs = Date.parse(endDtVal);
+        if (!Number.isNaN(endMs)) params.set('endTime', String(endMs));
+      }
+
+      const statusEl = document.getElementById('bn-fetch-status');
+      if (statusEl) statusEl.textContent = `Загрузка ${symbol} (${interval}) с data-api.binance.vision...`;
+
+      const url = `${BINANCE_API_BASE}?${params.toString()}`;
+      try {
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} при запросе к data-api.binance.vision`);
+        }
+        const rawData = await resp.json();
+        const parsed = parseBinanceKlines(rawData);
+        if (parsed.length < 60) {
+          throw new Error(`Недостаточно реальных свечей (${parsed.length}) для расчета индикаторов и бэктеста.`);
+        }
+
+        resetAccountStateOnly();
+        const fullHistory = parsed;
+        const warmupCount = Math.min(55, Math.floor(fullHistory.length * 0.2));
+
+        state.candles = fullHistory.slice(0, warmupCount).map((c, idx) => ({ ...c, index: idx }));
+        detectMarketZones(state.candles);
+
+        for (let i = warmupCount; i < fullHistory.length; i++) {
+          const nextBar = { ...fullHistory[i], index: state.candles.length };
+          state.candles.push(nextBar);
+          if (i % 15 === 0) detectMarketZones(state.candles);
+          if (EA_CONFIG.Allow_Backtest_Bet) {
+            manageOpenOrders(nextBar, 'BACKTEST');
+            evaluateStrategies('BACKTEST');
+          }
+        }
+
+        detectMarketZones(state.candles);
+        const latestCandle = state.candles[state.candles.length - 1];
+        if (latestCandle) {
+          state.livePrice = latestCandle.close;
+          state.liveTargetPrice = latestCandle.close;
+        }
+        updateAIAnalysis(true);
+        renderSourceCodePreview();
+        updateUI();
+        drawChart();
+
+        const betNote = EA_CONFIG.Allow_Backtest_Bet ? '' : ' • Ставки в бэктесте ВЫКЛ';
+        if (statusEl) {
+          statusEl.textContent = `Реальные klines: ${symbol} ${interval} (${state.candles.length} баров) • Баланс $${state.balance.toFixed(2)}${betNote}`;
+        }
+        appendAILog(`Загружено ${state.candles.length} реальных баров ${symbol} (${interval}) с Binance Vision.${betNote || ` Бэктест $10.00 завершен: баланс $${state.balance.toFixed(2)}.`}`, 'win');
+        if (showNotify) {
+          showToast(EA_CONFIG.Allow_Backtest_Bet ? `Бэктест ${symbol} (${interval}) на $10.00 завершен: $${state.balance.toFixed(2)}` : `Загружено ${state.candles.length} баров ${symbol} (ставки в бэктесте отключены)`);
+        }
+      } catch (err) {
+        const errMsg = `Ошибка Binance Vision API: ${err && err.message ? err.message : 'Нет соединения или блокировка CORS'}`;
+        if (statusEl) statusEl.textContent = errMsg;
+        showBinanceError(errMsg);
+        appendAILog(errMsg, 'sell');
+      } finally {
+        state.isFetching = false;
+      }
+    }
+
+    async function pollLatestBinanceCandle() {
+      if (!state.aiBotActive || state.isFetching || state.isPollingPrice || state.candles.length === 0) return;
+      state.isPollingPrice = true;
+      const symbol = EA_CONFIG.Symbol;
+      const interval = EA_CONFIG.Interval;
+      const klinesUrl = `${BINANCE_API_BASE}?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=2`;
+      const tickerUrl = `${BINANCE_TICKER_BASE}?symbol=${encodeURIComponent(symbol)}`;
+
+      try {
+        const [klinesResp, tickerResp] = await Promise.all([
+          fetch(klinesUrl, { cache: 'no-store' }),
+          fetch(tickerUrl, { cache: 'no-store' }).catch(() => null)
+        ]);
+        if (!klinesResp.ok) return;
+        const raw = await klinesResp.json();
+        const latestBars = parseBinanceKlines(raw);
+        if (latestBars.length === 0) return;
+
+        let exactSpotPrice = null;
+        if (tickerResp && tickerResp.ok) {
+          const tickerJson = await tickerResp.json();
+          const parsedSpot = parseFloat(tickerJson && tickerJson.price);
+          if (Number.isFinite(parsedSpot)) exactSpotPrice = parsedSpot;
+        }
+
+        const newest = latestBars[latestBars.length - 1];
+        const effectiveClose = exactSpotPrice !== null ? exactSpotPrice : newest.close;
+        const lastIdx = state.candles.length - 1;
+        const prevCandle = state.candles[lastIdx];
+
+        if (newest.time === prevCandle.time) {
+          const updated = {
+            ...prevCandle,
+            open: newest.open,
+            high: Math.max(prevCandle.high, newest.high, effectiveClose),
+            low: Math.min(prevCandle.low, newest.low, effectiveClose),
+            close: effectiveClose,
+            volume: newest.volume
+          };
+          state.candles[lastIdx] = updated;
+          state.liveTargetPrice = effectiveClose;
+          state.livePrice = effectiveClose;
+          manageOpenOrders(updated, 'LIVE');
+          updateAIAnalysis(true);
+        } else if (newest.time > prevCandle.time) {
+          const appended = {
+            ...newest,
+            high: Math.max(newest.high, effectiveClose),
+            low: Math.min(newest.low, effectiveClose),
+            close: effectiveClose,
+            index: state.candles.length
+          };
+          state.candles.push(appended);
+          state.livePrice = effectiveClose;
+          state.liveTargetPrice = effectiveClose;
+          detectMarketZones(state.candles);
+          manageOpenOrders(appended, 'LIVE');
+          evaluateStrategies('LIVE');
+          appendAILog(`Новая реальная свеча ${symbol} ${interval}: Close ${appended.close.toFixed(2)}`, 'info');
+        }
+
+        updateUI();
+        drawChart();
+      } catch (_) {
+        // Очередной опрос повторится по таймеру
+      } finally {
+        state.isPollingPrice = false;
+      }
+    }
+
+    function animateLivePriceMotion() {
+      const lastIdx = state.candles.length - 1;
+      if (lastIdx >= 0) {
+        const lastC = state.candles[lastIdx];
+        const targetClose = (state.liveTargetPrice !== null && Number.isFinite(state.liveTargetPrice))
+          ? state.liveTargetPrice
+          : lastC.close;
+
+        if (state.livePrice !== targetClose) {
+          state.livePrice = targetClose;
+          const liveCandle = {
+            ...lastC,
+            high: Math.max(lastC.high, state.livePrice),
+            low: Math.min(lastC.low, state.livePrice),
+            close: state.livePrice
+          };
+          state.candles[lastIdx] = liveCandle;
+          manageOpenOrders(liveCandle, 'LIVE');
+          updateAIAnalysis(true);
+          updateUI();
+          drawChart();
+        }
+      }
+      renderSignalSchedule();
+      state.liveFrameId = requestAnimationFrame(animateLivePriceMotion);
+    }
+
+    function stepSimulation() {
+      if (state.candles.length === 0) {
+        fetchBinanceAndBacktest(true);
+        return;
+      }
+      pollLatestBinanceCandle();
+    }
+
+    // =========================================================================
+    // 3. ТЕХНИЧЕСКИЕ ИНДИКАТОРЫ (ATR, RSI, EMA, BOLLINGER, MACD, ICHIMOKU)
+    // =========================================================================
+    function calcATR(candles, period = 14) {
+      if (!candles || candles.length < 2) return 1.5;
+      const start = Math.max(1, candles.length - period);
+      let sum = 0;
+      let count = 0;
+      for (let i = start; i < candles.length; i++) {
+        const curr = candles[i];
+        const prev = candles[i - 1];
+        const tr = Math.max(
+          curr.high - curr.low,
+          Math.abs(curr.high - prev.close),
+          Math.abs(curr.low - prev.close)
+        );
+        sum += tr;
+        count++;
+      }
+      return count > 0 ? Math.max(0.15, sum / count) : 1.5;
+    }
+
+    function calcRSI(candles, period = 14) {
+      if (!candles || candles.length <= period) return 50;
+      const slice = candles.slice(-(period + 1));
+      let gains = 0;
+      let losses = 0;
+      for (let i = 1; i < slice.length; i++) {
+        const diff = slice[i].close - slice[i - 1].close;
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      if (losses === 0) return gains > 0 ? 78 : 50;
+      const rs = (gains / period) / (losses / period);
+      return 100 - (100 / (1 + rs));
+    }
+
+    function calcEMAArray(candles, period = 20) {
+      const len = candles.length;
+      if (len === 0) return [];
+      const p = Math.max(1, period);
+      const k = 2 / (p + 1);
+      const out = new Array(len);
+      out[0] = candles[0].close;
+      for (let i = 1; i < len; i++) {
+        out[i] = candles[i].close * k + out[i - 1] * (1 - k);
+      }
+      return out;
+    }
+
+    function calcBollingerAt(candles, idx, period = 20, mult = 1.9) {
+      const safeIdx = Math.max(0, Math.min(candles.length - 1, idx));
+      const start = Math.max(0, safeIdx - period + 1);
+      const sub = candles.slice(start, safeIdx + 1);
+      const mean = sub.reduce((s, c) => s + c.close, 0) / sub.length;
+      const variance = sub.reduce((s, c) => s + Math.pow(c.close - mean, 2), 0) / sub.length;
+      const sd = Math.sqrt(variance);
+      return {
+        middle: mean,
+        upper: mean + mult * sd,
+        lower: mean - mult * sd
+      };
+    }
+
+    function calcMACDAt(candles, idx, fastP = 12, slowP = 26, sigP = 9) {
+      const safeIdx = Math.max(1, Math.min(candles.length - 1, idx));
+      const fastArr = calcEMAArray(candles, fastP);
+      const slowArr = calcEMAArray(candles, slowP);
+      const macdSeries = fastArr.map((v, i) => v - slowArr[i]);
+
+      const sigK = 2 / (Math.max(1, sigP) + 1);
+      const sigArr = new Array(macdSeries.length);
+      sigArr[0] = macdSeries[0];
+      for (let i = 1; i < macdSeries.length; i++) {
+        sigArr[i] = macdSeries[i] * sigK + sigArr[i - 1] * (1 - sigK);
+      }
+
+      return {
+        macd: macdSeries[safeIdx],
+        signal: sigArr[safeIdx],
+        prevMacd: macdSeries[safeIdx - 1],
+        prevSignal: sigArr[safeIdx - 1]
+      };
+    }
+
+    function donchianMid(candles, endIdx, period) {
+      const start = Math.max(0, endIdx - period + 1);
+      let hi = -Infinity;
+      let lo = Infinity;
+      for (let i = start; i <= endIdx; i++) {
+        if (candles[i].high > hi) hi = candles[i].high;
+        if (candles[i].low < lo) lo = candles[i].low;
+      }
+      return (hi + lo) / 2;
+    }
+
+    function calcIchimokuAt(candles, idx, tenkanP = 9, kijunP = 26, senkouP = 52) {
+      const safeIdx = Math.max(0, Math.min(candles.length - 1, idx));
+      const tenkan = donchianMid(candles, safeIdx, tenkanP);
+      const kijun = donchianMid(candles, safeIdx, kijunP);
+      const spanA = (tenkan + kijun) / 2;
+      const spanB = donchianMid(candles, safeIdx, senkouP);
+      return { tenkan, kijun, spanA, spanB };
+    }
+
+    // =========================================================================
+    // 6. ИИ-АНАЛИТИК И РАСЧЕТ ПРОГНОЗНЫХ ОБЛАКОВ SL / TP
+    // =========================================================================
+    function appendAILog(message, level = 'info') {
+      const logEl = document.getElementById('ai-live-log');
+      if (!logEl) return;
+
+      const colorMap = {
+        win: 'text-emerald-400',
+        buy: 'text-sky-400',
+        sell: 'text-rose-400',
+        info: 'text-slate-300'
+      };
+      const colorClass = colorMap[level] || colorMap.info;
+      const timeStr = new Date().toTimeString().slice(0, 8);
+
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${timeStr}] ${message}`;
+      logEl.prepend(line);
+
+      while (logEl.children.length > 40) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function updateAIAnalysis(updateHud = true) {
+      const candles = state.candles;
+      const len = candles.length;
+      if (len < 15) return;
+
+      const lastC = candles[len - 1];
+      const currentLive = (state.livePrice !== null && Number.isFinite(state.livePrice)) ? state.livePrice : lastC.close;
+      const atr = calcATR(candles, EA_CONFIG.ATR_Period);
+      const rsi = calcRSI(candles, EA_CONFIG.S02_RSIPeriod);
+      const fastArr = calcEMAArray(candles, EA_CONFIG.S01_FastEMA);
+      const slowArr = calcEMAArray(candles, EA_CONFIG.S01_SlowEMA);
+
+      const emaDiffPct = Math.abs(fastArr[len - 1] - slowArr[len - 1]) / Math.max(0.01, atr);
+      const rsiExtreme = Math.abs(rsi - 50) / 50;
+      const confidence = Math.min(96, Math.max(52, Math.round(58 + emaDiffPct * 18 + rsiExtreme * 22)));
+
+      const dir = (fastArr[len - 1] >= slowArr[len - 1] && rsi < 75) ? 'BUY' : 'SELL';
+      let slDist = EA_CONFIG.Fixed_SL_Pts * EA_CONFIG.Point;
+      let tpDist = EA_CONFIG.Fixed_TP_Pts * EA_CONFIG.Point;
+      if (EA_CONFIG.SL_TP_Mode === 'MODE_ATR') {
+        slDist = atr * EA_CONFIG.ATR_SL_Mult;
+        tpDist = atr * EA_CONFIG.ATR_TP_Mult;
+      }
+      const maxRiskDollars = Math.max(1.15, state.balance * 0.20);
+      const maxAllowedDist = maxRiskDollars / Math.max(0.0001, EA_CONFIG.Lot * EA_CONFIG.ContractSize);
+      slDist = Math.min(slDist, maxAllowedDist);
+      tpDist = Math.max(tpDist, slDist * 2.05);
+
+      const entry = currentLive;
+      const tp = Number((dir === 'BUY' ? entry + tpDist : entry - tpDist).toFixed(2));
+      const sl = Number((dir === 'BUY' ? entry - slDist : entry + slDist).toFixed(2));
+      const tpDollars = Math.abs(tp - entry) * EA_CONFIG.Lot * EA_CONFIG.ContractSize;
+      const slDollars = Math.abs(entry - sl) * EA_CONFIG.Lot * EA_CONFIG.ContractSize;
+
+      const hasAnyEnabledStrategy = EA_CONFIG.S01_Enable || EA_CONFIG.S02_Enable || EA_CONFIG.S03_Enable ||
+        EA_CONFIG.S04_Enable || EA_CONFIG.S08_Enable || EA_CONFIG.S14_Enable || EA_CONFIG.S15_Enable || EA_CONFIG.S23_Enable;
+
+      state.aiPreviewZone = (hasAnyEnabledStrategy && state.openOrders.length === 0)
+        ? { dir, entry, tp, sl, tpDollars, slDollars, confidence }
+        : null;
+
+      const confBadge = document.getElementById('ai-confidence-badge');
+      if (confBadge) confBadge.textContent = `AI Conf: ${confidence}% (${dir})`;
+
+      const tpEl = document.getElementById('ai-proj-tp');
+      if (tpEl) tpEl.textContent = `${tp.toFixed(2)} (+$${tpDollars.toFixed(2)})`;
+
+      const slEl = document.getElementById('ai-proj-sl');
+      if (slEl) slEl.textContent = `${sl.toFixed(2)} (-$${slDollars.toFixed(2)})`;
+
+      if (updateHud) {
+        const hudText = document.getElementById('ai-hud-text');
+        if (hudText) {
+          hudText.textContent = `AI ${dir} ${confidence}% • RSI ${rsi.toFixed(0)} • TP +$${tpDollars.toFixed(2)} / SL -$${slDollars.toFixed(2)}`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. ОЦЕНКА СТРАТЕГИЙ (S01–S13: EMA, RSI+BB, MACD, LONDON/NY, OB/FVG, ICHIMOKU, ICT)
+    // =========================================================================
+    function evaluateStrategies(mode = 'LIVE') {
+      const candles = state.candles;
+      const len = candles.length;
+      if (len < 55) return;
+
+      const curr = candles[len - 1];
+      updateAIAnalysis(mode === 'LIVE');
+
+      // На одной свече допускается только один сигнал
+      if (state.signals.some(s => s.index === curr.index)) return;
+
+      // S01: EMA Crossover
+      if (EA_CONFIG.S01_Enable) {
+        const fastArr = calcEMAArray(candles, EA_CONFIG.S01_FastEMA);
+        const slowArr = calcEMAArray(candles, EA_CONFIG.S01_SlowEMA);
+        if (fastArr[len - 2] <= slowArr[len - 2] && fastArr[len - 1] > slowArr[len - 1]) {
+          triggerSignal('BUY', 'S01_EMA', curr, mode, 'Пересечение FastEMA > SlowEMA вверх');
+          return;
+        } else if (fastArr[len - 2] >= slowArr[len - 2] && fastArr[len - 1] < slowArr[len - 1]) {
+          triggerSignal('SELL', 'S01_EMA', curr, mode, 'Пересечение FastEMA < SlowEMA вниз');
+          return;
+        }
+      }
+
+      // S02: RSI + Bollinger Bands
+      if (EA_CONFIG.S02_Enable) {
+        const rsiPrev = calcRSI(candles.slice(0, len - 1), EA_CONFIG.S02_RSIPeriod);
+        const rsiCurr = calcRSI(candles, EA_CONFIG.S02_RSIPeriod);
+        const bb = calcBollingerAt(candles, len - 1, 20, 1.9);
+
+        if ((rsiPrev < EA_CONFIG.S02_OS && rsiCurr >= EA_CONFIG.S02_OS) || (curr.low <= bb.lower && curr.close > curr.open && rsiCurr < 42)) {
+          triggerSignal('BUY', 'S02_RSI_BB', curr, mode, `Отбой от нижней Bollinger Band + RSI(${rsiCurr.toFixed(0)})`);
+          return;
+        } else if ((rsiPrev > EA_CONFIG.S02_OB && rsiCurr <= EA_CONFIG.S02_OB) || (curr.high >= bb.upper && curr.close < curr.open && rsiCurr > 58)) {
+          triggerSignal('SELL', 'S02_RSI_BB', curr, mode, `Отбой от верхней Bollinger Band + RSI(${rsiCurr.toFixed(0)})`);
+          return;
+        }
+      }
+
+      // S03: MACD Signal Line Cross
+      if (EA_CONFIG.S03_Enable) {
+        const m = calcMACDAt(candles, len - 1, EA_CONFIG.S03_Fast, EA_CONFIG.S03_Slow, EA_CONFIG.S03_Signal);
+        if (m.prevMacd <= m.prevSignal && m.macd > m.signal && m.macd < 0) {
+          triggerSignal('BUY', 'S03_MACD', curr, mode, 'Пересечение MACD выше сигнальной линии');
+          return;
+        } else if (m.prevMacd >= m.prevSignal && m.macd < m.signal && m.macd > 0) {
+          triggerSignal('SELL', 'S03_MACD', curr, mode, 'Пересечение MACD ниже сигнальной линии');
+          return;
+        }
+      }
+
+      // S04–S07: London / NY Session Breakouts
+      if (EA_CONFIG.S04_Enable && len > EA_CONFIG.S04_Range + 2) {
+        const hourUTC = new Date(curr.time).getUTCHours();
+        const isLondon = hourUTC >= 7 && hourUTC <= 12;
+        const isNY = hourUTC >= 13 && hourUTC <= 18;
+        if (isLondon || isNY) {
+          const slice = candles.slice(len - 1 - EA_CONFIG.S04_Range, len - 1);
+          const hi = Math.max(...slice.map(c => c.high));
+          const lo = Math.min(...slice.map(c => c.low));
+          const buf = EA_CONFIG.S04_BufPts * EA_CONFIG.Point;
+          const tag = isNY ? 'S06_NY_Break' : 'S04_Lon_Break';
+          if (curr.close > hi + buf) {
+            triggerSignal('BUY', tag, curr, mode, `Пробой сессионного максимума (${hi.toFixed(2)})`);
+            return;
+          } else if (curr.close < lo - buf) {
+            triggerSignal('SELL', tag, curr, mode, `Пробой сессионного минимума (${lo.toFixed(2)})`);
+            return;
+          }
+        }
+      }
+
+      // S08–S12: Order Block & FVG Retests
+      if (EA_CONFIG.S08_Enable) {
+        for (let i = state.orderBlocks.length - 1; i >= 0; i--) {
+          const ob = state.orderBlocks[i];
+          if (ob.obUsed || len - 1 > ob.endIndex || len - 1 <= ob.startIndex + 1) continue;
+          if (ob.type === 'BULL' && curr.low <= ob.top && curr.close >= ob.bottom && curr.close > curr.open) {
+            ob.obUsed = true;
+            triggerSignal('BUY', 'S08_OB_FVG', curr, mode, 'Ретест бычьего Order Block');
+            return;
+          }
+          if (ob.type === 'BEAR' && curr.high >= ob.bottom && curr.close <= ob.top && curr.close < curr.open) {
+            ob.obUsed = true;
+            triggerSignal('SELL', 'S08_OB_FVG', curr, mode, 'Ретест медвежьего Order Block');
+            return;
+          }
+        }
+      }
+
+      // S15: Ichimoku Cloud
+      if (EA_CONFIG.S15_Enable) {
+        const ichiPrev = calcIchimokuAt(candles, len - 2, EA_CONFIG.S15_Tenkan, EA_CONFIG.S15_Kijun, EA_CONFIG.S15_Senkou);
+        const ichiCurr = calcIchimokuAt(candles, len - 1, EA_CONFIG.S15_Tenkan, EA_CONFIG.S15_Kijun, EA_CONFIG.S15_Senkou);
+        const cloudTop = Math.max(ichiCurr.spanA, ichiCurr.spanB);
+        const cloudBot = Math.min(ichiCurr.spanA, ichiCurr.spanB);
+
+        if (ichiPrev.tenkan <= ichiPrev.kijun && ichiCurr.tenkan > ichiCurr.kijun && curr.close > cloudTop) {
+          triggerSignal('BUY', 'S15_Ichimoku', curr, mode, 'Золотой крест Tenkan/Kijun над облаком Кумо');
+          return;
+        } else if (ichiPrev.tenkan >= ichiPrev.kijun && ichiCurr.tenkan < ichiCurr.kijun && curr.close < cloudBot) {
+          triggerSignal('SELL', 'S15_Ichimoku', curr, mode, 'Мертвый крест Tenkan/Kijun под облаком Кумо');
+          return;
+        }
+      }
+
+      // S14: Price Action Patterns
+      if (EA_CONFIG.S14_Enable && Array.isArray(state.patterns) && state.patterns.length > 0) {
+        const latestPat = state.patterns.find(p => p.index === len - 1);
+        if (latestPat) {
+          triggerSignal(latestPat.type, 'S14_Patterns', curr, mode, `Паттерн ${latestPat.label} (${latestPat.code})`);
+          return;
+        }
+      }
+
+      // S13 / S23: ICT Silver Bullet (FVG + Order Block)
+      if (EA_CONFIG.S23_Enable) {
+        for (let i = state.fvgs.length - 1; i >= 0; i--) {
+          const z = state.fvgs[i];
+          if (z.used || len - 1 > z.endIndex || len - 1 <= z.startIndex + 1) continue;
+          if (z.type === 'BULL' && curr.low <= z.top && curr.close > z.bottom && curr.close > curr.open) {
+            z.used = true;
+            triggerSignal('BUY', 'S13_ICT_SB', curr, mode, 'Ретест бычьего Fair Value Gap (FVG) + Order Block');
+            return;
+          }
+          if (z.type === 'BEAR' && curr.high >= z.bottom && curr.close < z.top && curr.close < curr.open) {
+            z.used = true;
+            triggerSignal('SELL', 'S13_ICT_SB', curr, mode, 'Ретест медвежьего Fair Value Gap (FVG) + Order Block');
+            return;
+          }
+        }
+      }
+    }
+
+    function triggerSignal(type, strategy, candle, mode, reasonText) {
+      if (state.signals.some(s => s.index === candle.index)) return;
+
+      state.signals.push({
+        index: candle.index,
+        type,
+        price: type === 'BUY' ? candle.low : candle.high,
+        strategy,
+        time: candle.time
+      });
+
+      const activeForStrat = state.openOrders.filter(o => o.strategy === strategy).length;
+      if (activeForStrat >= EA_CONFIG.MaxTradesPerStrat) return;
+      if (state.equity < 1.5) return;
+
+      const ord = openPosition(type, strategy, candle.close, mode);
+      if (mode === 'LIVE' && ord) {
+        const conf = state.aiPreviewZone ? state.aiPreviewZone.confidence : 75;
+        appendAILog(
+          `AI [${strategy}]: ${type} @ ${candle.close.toFixed(2)} (${reasonText}). Вероятность ${conf}%, облака TP ${ord.tp.toFixed(2)} / SL ${ord.sl.toFixed(2)}.`,
+          type === 'BUY' ? 'buy' : 'sell'
+        );
+      }
+    }
+
+    function openPosition(type, strategy, entryPrice, mode = 'LIVE') {
+      const atr = calcATR(state.candles, EA_CONFIG.ATR_Period);
+      let slDist = EA_CONFIG.Fixed_SL_Pts * EA_CONFIG.Point;
+      let tpDist = EA_CONFIG.Fixed_TP_Pts * EA_CONFIG.Point;
+
+      if (EA_CONFIG.SL_TP_Mode === 'MODE_ATR') {
+        slDist = atr * EA_CONFIG.ATR_SL_Mult;
+        tpDist = atr * EA_CONFIG.ATR_TP_Mult;
+      } else if (EA_CONFIG.SL_TP_Mode === 'MODE_SWING') {
+        const recent = state.candles.slice(-20);
+        const swingLow = Math.min(...recent.map(c => c.low));
+        const swingHigh = Math.max(...recent.map(c => c.high));
+        slDist = type === 'BUY' ? Math.max(1.1, entryPrice - swingLow + 0.25) : Math.max(1.1, swingHigh - entryPrice + 0.25);
+        tpDist = slDist * 2.1;
+      }
+
+      // Риск-менеджмент для депозита $10.00
+      const maxRiskDollars = Math.max(1.15, state.balance * 0.20);
+      const maxAllowedDist = maxRiskDollars / (EA_CONFIG.Lot * EA_CONFIG.ContractSize);
+      slDist = Math.min(slDist, maxAllowedDist);
+      tpDist = Math.max(tpDist, slDist * 2.05);
+
+      const sl = Number((type === 'BUY' ? entryPrice - slDist : entryPrice + slDist).toFixed(2));
+      const tp = Number((type === 'BUY' ? entryPrice + tpDist : entryPrice - tpDist).toFixed(2));
+
+      const openBar = state.candles[state.candles.length - 1];
+      const order = {
+        ticket: state.ticketCounter++,
+        mode,
+        strategy,
+        type,
+        lot: EA_CONFIG.Lot,
+        openPrice: entryPrice,
+        initialSl: sl,
+        sl,
+        tp,
+        beMoved: false,
+        trailingActive: false,
+        profit: 0,
+        openIndex: state.candles.length - 1,
+        openTime: openBar ? openBar.time : Date.now()
+      };
+      state.openOrders.push(order);
+      return order;
+    }
+
+    // =========================================================================
+    // 8. СОПРОВОЖДЕНИЕ ОРДЕРОВ (SL / TP / BE_TRIGGER / BE_OFFSET / TRAILING)
+    // =========================================================================
+    function manageOpenOrders(candle, mode = 'LIVE') {
+      const mult = EA_CONFIG.Lot * EA_CONFIG.ContractSize;
+
+      for (let i = state.openOrders.length - 1; i >= 0; i--) {
+        const ord = state.openOrders[i];
+        const isBuy = ord.type === 'BUY';
+
+        if (isBuy) {
+          if (candle.low <= ord.sl) {
+            closePosition(i, ord.sl, candle.index, ord.beMoved ? 'Breakeven / Trail SL' : 'Stop Loss');
+            continue;
+          }
+          if (candle.high >= ord.tp) {
+            closePosition(i, ord.tp, candle.index, 'Take Profit 🎯');
+            continue;
+          }
+        } else {
+          if (candle.high >= ord.sl) {
+            closePosition(i, ord.sl, candle.index, ord.beMoved ? 'Breakeven / Trail SL' : 'Stop Loss');
+            continue;
+          }
+          if (candle.low <= ord.tp) {
+            closePosition(i, ord.tp, candle.index, 'Take Profit 🎯');
+            continue;
+          }
+        }
+
+        const priceDiff = isBuy ? (candle.close - ord.openPrice) : (ord.openPrice - candle.close);
+        ord.profit = Number((priceDiff * mult).toFixed(2));
+
+        const beTriggerDist = EA_CONFIG.BE_Trigger_Pts * EA_CONFIG.Point;
+        const beOffsetDist = EA_CONFIG.BE_Offset_Pts * EA_CONFIG.Point;
+        if (!ord.beMoved && priceDiff >= beTriggerDist) {
+          ord.sl = Number((isBuy ? ord.openPrice + beOffsetDist : ord.openPrice - beOffsetDist).toFixed(2));
+          ord.beMoved = true;
+          if (mode === 'LIVE') appendAILog(`AI Guard #${ord.ticket}: Облако SL переведено в безубыток (${ord.sl.toFixed(2)})`, 'info');
+        }
+
+        const trailStartDist = EA_CONFIG.Trail_Start_Pts * EA_CONFIG.Point;
+        const trailDist = EA_CONFIG.Trail_Dist_Pts * EA_CONFIG.Point;
+        const trailStep = EA_CONFIG.Trail_Step_Pts * EA_CONFIG.Point;
+        if (priceDiff >= trailStartDist) {
+          const candidateSL = Number((isBuy ? candle.close - trailDist : candle.close + trailDist).toFixed(2));
+          if (isBuy && candidateSL > ord.sl + trailStep * 0.5) {
+            ord.sl = candidateSL;
+            ord.trailingActive = true;
+          } else if (!isBuy && candidateSL < ord.sl - trailStep * 0.5) {
+            ord.sl = candidateSL;
+            ord.trailingActive = true;
+          }
+        }
+      }
+
+      const floatingPnL = state.openOrders.reduce((acc, o) => acc + o.profit, 0);
+      state.equity = Number((state.balance + floatingPnL).toFixed(2));
+    }
+
+    function closePosition(index, closePrice, closeIndex, reason) {
+      const ord = state.openOrders[index];
+      const mult = ord.lot * EA_CONFIG.ContractSize;
+      const diff = ord.type === 'BUY' ? (closePrice - ord.openPrice) : (ord.openPrice - closePrice);
+      const profit = Number((diff * mult).toFixed(2));
+
+      const tpPotDollars = Number((Math.abs(ord.tp - ord.openPrice) * mult).toFixed(2));
+      const slPotDollars = Number((Math.abs(ord.openPrice - ord.sl) * mult).toFixed(2));
+      const closeBar = state.candles[closeIndex];
+
+      state.balance = Number((state.balance + profit).toFixed(2));
+      if (state.balance > state.peakBalance) state.peakBalance = state.balance;
+      const dd = ((state.peakBalance - state.balance) / state.peakBalance) * 100;
+      if (dd > state.maxDrawdownPct) state.maxDrawdownPct = dd;
+
+      state.closedOrders.unshift({
+        id: state.closedOrders.length + 1,
+        ticket: ord.ticket,
+        mode: ord.mode,
+        strategy: ord.strategy,
+        type: ord.type,
+        lot: ord.lot,
+        openIndex: ord.openIndex,
+        closeIndex,
+        openTime: ord.openTime,
+        closeTime: closeBar ? closeBar.time : Date.now(),
+        openPrice: ord.openPrice,
+        closePrice,
+        initialSl: ord.initialSl,
+        sl: ord.sl,
+        tp: ord.tp,
+        tpPotDollars,
+        slPotDollars,
+        beMoved: ord.beMoved,
+        trailingActive: ord.trailingActive,
+        reason,
+        profit,
+        balanceAfter: state.balance
+      });
+
+      if (ord.mode === 'LIVE') {
+        appendAILog(`Сделка #${ord.ticket} (${ord.strategy}) закрыта [${reason}]: ${profit >= 0 ? '+' : ''}$${profit.toFixed(2)}`, profit >= 0 ? 'win' : 'sell');
+      }
+
+      state.openOrders.splice(index, 1);
+      const floatingPnL = state.openOrders.reduce((acc, o) => acc + o.profit, 0);
+      state.equity = Number((state.balance + floatingPnL).toFixed(2));
+    }
+
+    // =========================================================================
+    // 10. ОТРИСОВКА ГРАФИКА, ОБЛАКОВ SL/TP И АДАПТАЦИЯ К ТЕМЕ НА CANVAS
+    // =========================================================================
+    const canvas = document.getElementById('trading-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const container = document.getElementById('chart-container');
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = container.clientWidth * dpr;
+      canvas.height = container.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawChart();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawChart() {
+      const container = document.getElementById('chart-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      const padRight = 64;
+      const padBottom = 24;
+      const padTop = 18;
+      const plotW = width - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const chartBg = getThemeVar('--chart-bg', '#080b12');
+      const chartGrid = getThemeVar('--chart-grid', '#151d2e');
+      const axisText = getThemeVar('--chart-axis-text', '#64748b');
+      const bullColor = getThemeVar('--candle-bull', '#10b981');
+      const bearColor = getThemeVar('--candle-bear', '#ef4444');
+      const emaColor = getThemeVar('--ema-color', '#38bdf8');
+      const bbColor = getThemeVar('--bb-color', 'rgba(251, 146, 60, 0.50)');
+      const ichiFill = getThemeVar('--ichi-fill', 'rgba(168, 85, 247, 0.10)');
+      const scanlineColor = getThemeVar('--crt-scanline', 'transparent');
+      const accentColor = getThemeVar('--accent-primary', '#f59e0b');
+      const isLightTheme = currentTheme === 'daylight';
+
+      ctx.fillStyle = chartBg;
+      ctx.fillRect(0, 0, width, height);
+
+      if (scanlineColor !== 'transparent') {
+        ctx.fillStyle = scanlineColor;
+        for (let y = 0; y < height; y += 4) {
+          ctx.fillRect(0, y, plotW, 1);
+        }
+      }
+
+      const total = state.candles.length;
+      if (total === 0) return;
+
+      const endIdx = Math.max(1, total - state.scrollOffset);
+      const startIdx = Math.max(0, endIdx - state.visibleCount);
+      const visibleCandles = state.candles.slice(startIdx, endIdx);
+      if (visibleCandles.length === 0) return;
+
+      let minPrice = Infinity, maxPrice = -Infinity;
+      visibleCandles.forEach(c => {
+        if (c.low < minPrice) minPrice = c.low;
+        if (c.high > maxPrice) maxPrice = c.high;
+      });
+      state.openOrders.forEach(o => {
+        minPrice = Math.min(minPrice, o.sl, o.tp, o.openPrice);
+        maxPrice = Math.max(maxPrice, o.sl, o.tp, o.openPrice);
+      });
+      if (document.getElementById('layer-history-clouds') && document.getElementById('layer-history-clouds').checked) {
+        state.closedOrders.forEach(tr => {
+          if (tr.closeIndex < startIdx || tr.openIndex >= endIdx) return;
+          if (Number.isFinite(tr.sl) && Number.isFinite(tr.tp)) {
+            minPrice = Math.min(minPrice, tr.sl, tr.tp, tr.openPrice);
+            maxPrice = Math.max(maxPrice, tr.sl, tr.tp, tr.openPrice);
+          }
+        });
+      }
+      if (state.aiPreviewZone && state.scrollOffset === 0) {
+        minPrice = Math.min(minPrice, state.aiPreviewZone.sl, state.aiPreviewZone.tp);
+        maxPrice = Math.max(maxPrice, state.aiPreviewZone.sl, state.aiPreviewZone.tp);
+      }
+
+      const priceMargin = (maxPrice - minPrice) * 0.10 || 2.0;
+      minPrice -= priceMargin;
+      maxPrice += priceMargin;
+
+      const priceToY = (p) => padTop + ((maxPrice - p) / (maxPrice - minPrice)) * plotH;
+      const rightBufferBars = state.scrollOffset === 0 ? 10 : 0;
+      const totalSlots = state.visibleCount + rightBufferBars;
+      const candleStep = plotW / totalSlots;
+      const candleW = Math.max(2, candleStep * 0.65);
+      const indexToX = (globalIdx) => (globalIdx - startIdx + 0.5) * candleStep;
+
+      // 1. Сетка и шкала цен
+      ctx.strokeStyle = chartGrid;
+      ctx.lineWidth = 1;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = axisText;
+      for (let i = 0; i <= 6; i++) {
+        const p = minPrice + ((maxPrice - minPrice) / 6) * i;
+        const y = priceToY(p);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
+        ctx.stroke();
+        ctx.fillText(p.toFixed(2), plotW + 6, y + 3);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(plotW, 0);
+      ctx.lineTo(plotW, height);
+      ctx.stroke();
+
+      // 2. Зоны ICT (FVG + Order Blocks)
+      if (document.getElementById('layer-ict').checked) {
+        state.orderBlocks.forEach(ob => {
+          if (ob.endIndex < startIdx || ob.startIndex > endIdx) return;
+          const x1 = Math.max(0, indexToX(ob.startIndex));
+          const x2 = Math.min(plotW, indexToX(ob.endIndex));
+          const y1 = priceToY(ob.top);
+          const y2 = priceToY(ob.bottom);
+          ctx.fillStyle = ob.type === 'BULL'
+            ? (isLightTheme ? 'rgba(13, 148, 136, 0.12)' : 'rgba(20, 184, 166, 0.09)')
+            : (isLightTheme ? 'rgba(225, 29, 72, 0.12)' : 'rgba(244, 63, 94, 0.09)');
+          ctx.fillRect(x1, y1, x2 - x1, Math.max(2, y2 - y1));
+        });
+
+        state.fvgs.forEach(fvg => {
+          if (fvg.endIndex < startIdx || fvg.startIndex > endIdx) return;
+          const x1 = Math.max(0, indexToX(fvg.startIndex));
+          const x2 = Math.min(plotW, indexToX(fvg.endIndex));
+          const y1 = priceToY(fvg.top);
+          const y2 = priceToY(fvg.bottom);
+          ctx.fillStyle = fvg.type === 'BULL'
+            ? (isLightTheme ? 'rgba(2, 132, 199, 0.15)' : 'rgba(56, 189, 248, 0.14)')
+            : (isLightTheme ? 'rgba(234, 88, 12, 0.15)' : 'rgba(251, 146, 60, 0.14)');
+          ctx.fillRect(x1, y1, x2 - x1, Math.max(2, y2 - y1));
+        });
+      }
+
+      // 3. Облако Ichimoku
+      if (document.getElementById('layer-ichimoku').checked && total >= EA_CONFIG.S15_Senkou) {
+        ctx.beginPath();
+        for (let i = startIdx; i < endIdx; i++) {
+          const ichi = calcIchimokuAt(state.candles, i, EA_CONFIG.S15_Tenkan, EA_CONFIG.S15_Kijun, EA_CONFIG.S15_Senkou);
+          const x = indexToX(i);
+          const y = priceToY(ichi.spanA);
+          if (i === startIdx) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        for (let i = endIdx - 1; i >= startIdx; i--) {
+          const ichi = calcIchimokuAt(state.candles, i, EA_CONFIG.S15_Tenkan, EA_CONFIG.S15_Kijun, EA_CONFIG.S15_Senkou);
+          ctx.lineTo(indexToX(i), priceToY(ichi.spanB));
+        }
+        ctx.closePath();
+        ctx.fillStyle = ichiFill;
+        ctx.fill();
+      }
+
+      // 4. Облака Тейк-Профита и Стоп-Лосса для ПРОШЛЫХ СДЕЛОК
+      if (document.getElementById('layer-history-clouds') && document.getElementById('layer-history-clouds').checked) {
+        state.closedOrders.forEach(tr => {
+          if (!Number.isFinite(tr.sl) || !Number.isFinite(tr.tp) || !Number.isFinite(tr.openPrice)) return;
+          if (tr.closeIndex < startIdx || tr.openIndex >= endIdx) return;
+
+          const isSelected = state.selectedClosedTicket === tr.ticket;
+          const x1 = Math.max(0, indexToX(tr.openIndex));
+          const x2 = Math.min(plotW, Math.max(x1 + 6, indexToX(tr.closeIndex)));
+          const yEntry = priceToY(tr.openPrice);
+          const yTP = priceToY(tr.tp);
+          const ySL = priceToY(tr.sl);
+
+          const tpAlpha = isSelected ? 0.30 : (isLightTheme ? 0.14 : 0.13);
+          const slAlpha = isSelected ? 0.30 : (isLightTheme ? 0.14 : 0.13);
+
+          // Облако Take Profit прошлой сделки
+          ctx.fillStyle = `rgba(16, 185, 129, ${tpAlpha})`;
+          ctx.fillRect(x1, Math.min(yEntry, yTP), x2 - x1, Math.max(2, Math.abs(yTP - yEntry)));
+
+          // Облако Stop Loss прошлой сделки
+          ctx.fillStyle = tr.beMoved
+            ? `rgba(56, 189, 248, ${slAlpha})`
+            : `rgba(244, 63, 94, ${slAlpha})`;
+          ctx.fillRect(x1, Math.min(yEntry, ySL), x2 - x1, Math.max(2, Math.abs(ySL - yEntry)));
+
+          if (isSelected) {
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = '#10b981';
+            ctx.beginPath(); ctx.moveTo(x1, yTP); ctx.lineTo(x2, yTP); ctx.stroke();
+
+            ctx.strokeStyle = tr.beMoved ? '#38bdf8' : '#f43f5e';
+            ctx.beginPath(); ctx.moveTo(x1, ySL); ctx.lineTo(x2, ySL); ctx.stroke();
+            ctx.restore();
+
+            ctx.font = 'bold 9px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#10b981';
+            ctx.fillText(`#${tr.ticket} TP ${tr.tp.toFixed(2)}`, x1 + 3, yTP - 3);
+            ctx.fillStyle = tr.beMoved ? '#38bdf8' : '#f43f5e';
+            ctx.fillText(`#${tr.ticket} SL ${tr.sl.toFixed(2)}`, x1 + 3, ySL + 10);
+          }
+        });
+      }
+
+      // 5. Свечи графика
+      visibleCandles.forEach(c => {
+        const x = indexToX(c.index);
+        const isBull = c.close >= c.open;
+        const color = isBull ? bullColor : bearColor;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, priceToY(c.high));
+        ctx.lineTo(x, priceToY(c.low));
+        ctx.stroke();
+
+        const openY = priceToY(c.open);
+        const closeY = priceToY(c.close);
+        ctx.fillStyle = color;
+        ctx.fillRect(x - candleW / 2, Math.min(openY, closeY), candleW, Math.max(1.5, Math.abs(closeY - openY)));
+      });
+
+      // 6. Линии EMA 20 и Bollinger Bands
+      if (document.getElementById('layer-ema').checked) {
+        const fastArr = calcEMAArray(state.candles, EA_CONFIG.S01_FastEMA);
+        ctx.strokeStyle = emaColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = startIdx; i < endIdx; i++) {
+          const x = indexToX(i);
+          const y = priceToY(fastArr[i]);
+          if (i === startIdx) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = bbColor;
+        ctx.lineWidth = 1;
+        ['upper', 'lower'].forEach(band => {
+          ctx.beginPath();
+          for (let i = startIdx; i < endIdx; i++) {
+            const bb = calcBollingerAt(state.candles, i, 20, 1.9);
+            const x = indexToX(i);
+            const y = priceToY(bb[band]);
+            if (i === startIdx) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+      }
+
+      // 7. ОБЛАКА СТОП-ЛОССА И ТЕЙК-ПРОФИТА (SL / TP CLOUDS ДЛЯ ОТКРЫТЫХ ПОЗИЦИЙ)
+      if (document.getElementById('layer-clouds').checked) {
+        const lastBarX = indexToX(total - 1);
+
+        state.openOrders.forEach(ord => {
+          if (!Number.isFinite(ord.openPrice) || !Number.isFinite(ord.tp) || !Number.isFinite(ord.sl)) return;
+          const xStart = Math.max(0, indexToX(ord.openIndex));
+          const xEnd = plotW;
+          const yEntry = priceToY(ord.openPrice);
+          const yTP = priceToY(ord.tp);
+          const ySL = priceToY(ord.sl);
+
+          const tpAlphaEnd = isLightTheme ? 0.22 : 0.28;
+          const slAlphaEnd = isLightTheme ? 0.20 : 0.28;
+
+          const tpGrad = ctx.createLinearGradient(0, yEntry, 0, yTP);
+          tpGrad.addColorStop(0, 'rgba(16, 185, 129, 0.06)');
+          tpGrad.addColorStop(1, `rgba(16, 185, 129, ${tpAlphaEnd})`);
+          ctx.fillStyle = tpGrad;
+          ctx.fillRect(xStart, Math.min(yEntry, yTP), xEnd - xStart, Math.abs(yTP - yEntry));
+
+          const slGrad = ctx.createLinearGradient(0, yEntry, 0, ySL);
+          slGrad.addColorStop(0, ord.beMoved ? 'rgba(56, 189, 248, 0.06)' : 'rgba(244, 63, 94, 0.06)');
+          slGrad.addColorStop(1, ord.beMoved ? `rgba(56, 189, 248, ${slAlphaEnd})` : `rgba(244, 63, 94, ${slAlphaEnd})`);
+          ctx.fillStyle = slGrad;
+          ctx.fillRect(xStart, Math.min(yEntry, ySL), xEnd - xStart, Math.abs(ySL - yEntry));
+
+          const drawCloudBorder = (y, color, text) => {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(xStart, y);
+            ctx.lineTo(xEnd, y);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = color;
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.fillText(text, xStart + 6, y - 4);
+          };
+
+          const tpPot = Math.abs(ord.tp - ord.openPrice) * ord.lot * EA_CONFIG.ContractSize;
+          const slPot = Math.abs(ord.openPrice - ord.sl) * ord.lot * EA_CONFIG.ContractSize;
+
+          drawCloudBorder(yTP, isLightTheme ? '#059669' : '#10b981', `☁ TP CLOUD +$${tpPot.toFixed(2)} (${ord.tp.toFixed(2)})`);
+          drawCloudBorder(yEntry, accentColor, `▶ ${ord.type} #${ord.ticket} [${ord.strategy}] @ ${ord.openPrice.toFixed(2)}`);
+          drawCloudBorder(ySL, ord.beMoved ? '#0284c7' : (isLightTheme ? '#e11d48' : '#f43f5e'), `☁ ${ord.beMoved ? 'BE/TRAIL CLOUD' : 'SL CLOUD'} -$${slPot.toFixed(2)} (${ord.sl.toFixed(2)})`);
+        });
+
+        if (state.aiBotActive && state.aiPreviewZone && state.scrollOffset === 0 && state.openOrders.length === 0) {
+          const z = state.aiPreviewZone;
+          const xStart = lastBarX;
+          const xEnd = plotW;
+          const yEntry = priceToY(z.entry);
+          const yTP = priceToY(z.tp);
+          const ySL = priceToY(z.sl);
+
+          ctx.fillStyle = isLightTheme ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.16)';
+          ctx.fillRect(xStart, Math.min(yEntry, yTP), xEnd - xStart, Math.abs(yTP - yEntry));
+
+          ctx.fillStyle = isLightTheme ? 'rgba(244, 63, 94, 0.16)' : 'rgba(244, 63, 94, 0.16)';
+          ctx.fillRect(xStart, Math.min(yEntry, ySL), xEnd - xStart, Math.abs(ySL - yEntry));
+
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = isLightTheme ? '#059669' : '#34d399';
+          ctx.beginPath(); ctx.moveTo(xStart, yTP); ctx.lineTo(xEnd, yTP); ctx.stroke();
+          ctx.strokeStyle = isLightTheme ? '#e11d48' : '#fb7185';
+          ctx.beginPath(); ctx.moveTo(xStart, ySL); ctx.lineTo(xEnd, ySL); ctx.stroke();
+          ctx.restore();
+
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = isLightTheme ? '#059669' : '#34d399';
+          ctx.fillText(`AI TP +$${z.tpDollars.toFixed(2)}`, xStart + 4, yTP - 3);
+          ctx.fillStyle = isLightTheme ? '#e11d48' : '#fb7185';
+          ctx.fillText(`AI SL -$${z.slDollars.toFixed(2)}`, xStart + 4, ySL + 10);
+        }
+      }
+
+      // 8. Линии исторических сделок бэктеста
+      if (document.getElementById('layer-backtest-lines').checked) {
+        state.closedOrders.forEach(tr => {
+          if (tr.closeIndex < startIdx || tr.openIndex >= endIdx) return;
+          const x1 = indexToX(tr.openIndex);
+          const y1 = priceToY(tr.openPrice);
+          const x2 = indexToX(tr.closeIndex);
+          const y2 = priceToY(tr.closePrice);
+          const isWin = tr.profit >= 0;
+
+          ctx.save();
+          ctx.strokeStyle = isWin
+            ? (isLightTheme ? 'rgba(5, 150, 105, 0.85)' : 'rgba(52, 211, 153, 0.78)')
+            : (isLightTheme ? 'rgba(225, 29, 72, 0.85)' : 'rgba(251, 113, 133, 0.78)');
+          ctx.lineWidth = state.selectedClosedTicket === tr.ticket ? 2.2 : 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = isWin ? bullColor : bearColor;
+          ctx.beginPath();
+          ctx.arc(x2, y2, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.fillText(`${isWin ? '+' : ''}$${tr.profit.toFixed(2)}`, x2 + 4, y2 + 3);
+        });
+      }
+
+      // 8.5. Разметка свечных и ценовых паттернов
+      if (document.getElementById('layer-patterns') && document.getElementById('layer-patterns').checked && Array.isArray(state.patterns)) {
+        state.patterns.forEach(pat => {
+          if (!pat || typeof pat.index !== 'number') return;
+          if (pat.index < startIdx || pat.index >= endIdx) return;
+          const x = indexToX(pat.index);
+          const isBuy = pat.type === 'BUY';
+          const yAnchor = isBuy ? priceToY(pat.low) + 24 : priceToY(pat.high) - 18;
+          ctx.save();
+          ctx.fillStyle = isBuy ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.16)';
+          ctx.strokeStyle = isBuy ? bullColor : bearColor;
+          ctx.lineWidth = 1;
+          const tagText = pat.code;
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          const textW = ctx.measureText(tagText).width + 8;
+          ctx.fillRect(x - textW / 2, yAnchor - 8, textW, 13);
+          ctx.strokeRect(x - textW / 2, yAnchor - 8, textW, 13);
+          ctx.fillStyle = isBuy ? bullColor : bearColor;
+          ctx.fillText(tagText, x - textW / 2 + 4, yAnchor + 1);
+          ctx.restore();
+        });
+      }
+
+      // 9. Стрелки сигналов BUY / SELL на свечах
+      if (document.getElementById('layer-signals').checked) {
+        state.signals.forEach(sig => {
+          if (!sig || typeof sig.index !== 'number' || !Number.isFinite(sig.price)) return;
+          if (sig.index < startIdx || sig.index >= endIdx) return;
+          const x = indexToX(sig.index);
+          const isBuy = sig.type === 'BUY';
+          const y = isBuy ? priceToY(sig.price) + 13 : priceToY(sig.price) - 13;
+
+          ctx.fillStyle = isBuy ? bullColor : bearColor;
+          ctx.beginPath();
+          if (isBuy) {
+            ctx.moveTo(x, y - 7); ctx.lineTo(x - 4.5, y + 2); ctx.lineTo(x + 4.5, y + 2);
+          } else {
+            ctx.moveTo(x, y + 7); ctx.lineTo(x - 4.5, y - 2); ctx.lineTo(x + 4.5, y - 2);
+          }
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      // 10. Живая линия движения цены и текущая цена справа
+      const lastCandle = state.candles[total - 1];
+      const activePrice = (state.livePrice !== null && Number.isFinite(state.livePrice)) ? state.livePrice : lastCandle.close;
+      const lastY = priceToY(activePrice);
+
+      ctx.save();
+      ctx.strokeStyle = activePrice >= lastCandle.open ? bullColor : bearColor;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, lastY);
+      ctx.lineTo(plotW, lastY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = activePrice >= lastCandle.open ? bullColor : bearColor;
+      ctx.fillRect(plotW + 2, lastY - 8, padRight - 4, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.fillText(activePrice.toFixed(2), plotW + 5, lastY + 3);
+    }
+
+    // =========================================================================
+    // 11. ОБНОВЛЕНИЕ СТАТИСТИКИ, СПИСКА ПРОШЛЫХ СДЕЛОК С ОБЛАКАМИ SL/TP И ТАБЛИЦ
+    // =========================================================================
+    function focusClosedTradeOnChart(ticket) {
+      const tr = state.closedOrders.find(o => o.ticket === ticket);
+      if (!tr || state.candles.length === 0) return;
+
+      state.selectedClosedTicket = ticket;
+      const total = state.candles.length;
+      const midIdx = Math.round((tr.openIndex + tr.closeIndex) / 2);
+      const targetEnd = Math.min(total, Math.max(state.visibleCount, midIdx + Math.floor(state.visibleCount / 2)));
+      state.scrollOffset = Math.max(0, total - targetEnd);
+
+      const histCloudsCheckbox = document.getElementById('layer-history-clouds');
+      if (histCloudsCheckbox && !histCloudsCheckbox.checked) {
+        histCloudsCheckbox.checked = true;
+      }
+
+      renderPastTradesWithClouds();
+      drawChart();
+      showToast(`Сделка #${tr.ticket}: TP облако ${tr.tp.toFixed(2)} | SL облако ${tr.sl.toFixed(2)}`);
+    }
+
+    function setHistoryViewMode(mode) {
+      historyViewMode = mode === 'table' ? 'table' : 'cards';
+      const cardsEl = document.getElementById('past-trades-clouds-list');
+      const tableEl = document.getElementById('past-trades-table-wrap');
+      const btnCards = document.getElementById('hist-view-cards');
+      const btnTable = document.getElementById('hist-view-table');
+
+      if (cardsEl) cardsEl.classList.toggle('hidden', historyViewMode !== 'cards');
+      if (tableEl) tableEl.classList.toggle('hidden', historyViewMode !== 'table');
+      if (btnCards) btnCards.className = `${historyViewMode === 'cards' ? 'ea-btn-primary' : 'ea-btn-secondary'} px-2 py-0.5 rounded text-[11px]`;
+      if (btnTable) btnTable.className = `${historyViewMode === 'table' ? 'ea-btn-primary' : 'ea-btn-secondary'} px-2 py-0.5 rounded text-[11px]`;
+    }
+
+    function renderPastTradesWithClouds() {
+      const cardsEl = document.getElementById('past-trades-clouds-list');
+      const histBody = document.getElementById('history-orders-body');
+
+      if (state.closedOrders.length === 0) {
+        if (cardsEl) {
+          cardsEl.innerHTML = `<div class="py-6 text-center text-xs col-span-full" style="color: var(--text-muted);">История прошлых сделок пуста.</div>`;
+        }
+        if (histBody) {
+          histBody.innerHTML = `<tr><td colspan="11" class="py-5 text-center font-sans" style="color: var(--text-muted);">История сделок пуста.</td></tr>`;
+        }
+        return;
+      }
+
+      if (cardsEl) {
+        cardsEl.innerHTML = state.closedOrders.slice(0, 80).map(h => {
+          const isWin = h.profit >= 0;
+          const isSelected = state.selectedClosedTicket === h.ticket;
+          const openTimeStr = h.openTime ? new Date(h.openTime).toISOString().slice(5, 16).replace('T', ' ') : `#${h.openIndex}`;
+          const closeTimeStr = h.closeTime ? new Date(h.closeTime).toISOString().slice(11, 16) : `#${h.closeIndex}`;
+          const tpPrice = Number.isFinite(h.tp) ? h.tp.toFixed(2) : '—';
+          const slPrice = Number.isFinite(h.sl) ? h.sl.toFixed(2) : '—';
+          const tpPot = Number.isFinite(h.tpPotDollars) ? `+$${h.tpPotDollars.toFixed(2)}` : '';
+          const slPot = Number.isFinite(h.slPotDollars) ? `-$${h.slPotDollars.toFixed(2)}` : '';
+
+          const totalSpan = Math.max(0.01, Math.abs(h.tp - h.openPrice) + Math.abs(h.openPrice - h.sl));
+          const tpSharePct = Math.min(82, Math.max(18, Math.round((Math.abs(h.tp - h.openPrice) / totalSpan) * 100)));
+          const slSharePct = 100 - tpSharePct;
+
+          return `
+            <div onclick="focusClosedTradeOnChart(${h.ticket})" class="p-2.5 rounded-lg border cursor-pointer transition space-y-2 text-xs font-mono-code" style="background: var(--bg-input); border-color: ${isSelected ? 'var(--accent-primary)' : 'var(--border-main)'};">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold" style="color: var(--text-primary);">#${h.ticket}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] ${h.mode === 'BACKTEST' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${h.mode}</span>
+                  <span class="font-semibold" style="color: var(--accent-primary);">${h.strategy}</span>
+                  <span class="font-bold ${h.type === 'BUY' ? 'text-emerald-500' : 'text-rose-500'}">${h.type}</span>
+                </div>
+                <span class="font-bold ${isWin ? 'text-emerald-500' : 'text-rose-500'}">${isWin ? '+' : ''}$${h.profit.toFixed(2)}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]" style="color: var(--text-secondary);">
+                <span>Вход: <b style="color: var(--text-primary);">${h.openPrice.toFixed(2)}</b> → Выход: <b style="color: var(--text-primary);">${h.closePrice.toFixed(2)}</b></span>
+                <span>${openTimeStr}–${closeTimeStr} UTC</span>
+              </div>
+
+              <!-- Визуальная шкала соотношения облаков SL и TP -->
+              <div class="w-full h-1.5 rounded-full overflow-hidden flex" style="background: var(--bg-panel);">
+                <div style="width: ${slSharePct}%; background: ${h.beMoved ? '#38bdf8' : '#f43f5e'};" title="Зона риска SL"></div>
+                <div style="width: ${tpSharePct}%; background: #10b981;" title="Зона цели TP"></div>
+              </div>
+
+              <!-- Бейджи облаков Тейк-Профита и Стоп-Лосса -->
+              <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                <div class="px-2 py-1 rounded border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 flex items-center justify-between">
+                  <span>☁ TP Облако</span>
+                  <span class="font-bold">${tpPrice} (${tpPot})</span>
+                </div>
+                <div class="px-2 py-1 rounded border ${h.beMoved ? 'border-sky-500/35 bg-sky-500/10 text-sky-400' : 'border-rose-500/35 bg-rose-500/10 text-rose-400'} flex items-center justify-between">
+                  <span>☁ ${h.beMoved ? 'BE/Trail SL' : 'SL Облако'}</span>
+                  <span class="font-bold">${slPrice} (${slPot})</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[10px]" style="color: var(--text-secondary);">
+                <span>Итог: ${h.reason}</span>
+                <span>Баланс: <b style="color: var(--text-primary);">$${h.balanceAfter.toFixed(2)}</b></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (histBody) {
+        histBody.innerHTML = state.closedOrders.slice(0, 80).map(h => `
+          <tr onclick="focusClosedTradeOnChart(${h.ticket})" class="cursor-pointer">
+            <td class="py-1.5 px-2" style="color: var(--text-secondary);">${h.id}</td>
+            <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded text-[9px] ${h.mode === 'BACKTEST' ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'}">${h.mode}</span></td>
+            <td class="py-1.5 px-2 font-semibold" style="color: var(--accent-primary);">${h.strategy}</td>
+            <td class="py-1.5 px-2 font-bold ${h.type === 'BUY' ? 'text-emerald-500' : 'text-rose-500'}">${h.type}</td>
+            <td class="py-1.5 px-2">${h.openPrice.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-emerald-500">☁ ${Number.isFinite(h.tp) ? h.tp.toFixed(2) : '—'}</td>
+            <td class="py-1.5 px-2 ${h.beMoved ? 'text-sky-400' : 'text-rose-500'}">☁ ${Number.isFinite(h.sl) ? h.sl.toFixed(2) : '—'}</td>
+            <td class="py-1.5 px-2">${h.closePrice.toFixed(2)}</td>
+            <td class="py-1.5 px-2" style="color: var(--text-secondary);">${h.reason}</td>
+            <td class="py-1.5 px-2 text-right font-bold ${h.profit >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${h.profit >= 0 ? '+' : ''}${h.profit.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold">$${h.balanceAfter.toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function updateUI() {
+      const pnl = state.balance - INITIAL_DEPOSIT;
+      const pnlPct = ((pnl / INITIAL_DEPOSIT) * 100).toFixed(1);
+      const winsList = state.closedOrders.filter(o => o.profit > 0);
+      const lossList = state.closedOrders.filter(o => o.profit <= 0);
+      const winrate = state.closedOrders.length > 0 ? ((winsList.length / state.closedOrders.length) * 100).toFixed(1) : '0.0';
+
+      const grossProfit = winsList.reduce((s, o) => s + o.profit, 0);
+      const grossLoss = Math.abs(lossList.reduce((s, o) => s + o.profit, 0));
+      const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : (grossProfit > 0 ? '∞' : '0.00');
+
+      document.getElementById('stat-balance').textContent = `$${state.balance.toFixed(2)}`;
+      document.getElementById('stat-equity').textContent = `$${state.equity.toFixed(2)}`;
+
+      const pnlEl = document.getElementById('stat-pnl');
+      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)`;
+      pnlEl.className = `text-sm font-mono-code font-bold ${pnl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+
+      document.getElementById('stat-winrate').textContent = `${winrate}%`;
+      document.getElementById('stat-pf-dd').textContent = `PF ${profitFactor} • DD ${state.maxDrawdownPct.toFixed(1)}%`;
+      document.getElementById('stat-trades').textContent = `${winsList.length}W / ${lossList.length}L / ${state.openOrders.length}`;
+
+      const lastC = state.candles[state.candles.length - 1];
+      const dispPrice = (state.livePrice !== null && Number.isFinite(state.livePrice)) ? state.livePrice : (lastC ? lastC.close : 0);
+      if (lastC) {
+        document.getElementById('stat-price').textContent = `${EA_CONFIG.Symbol} • ${dispPrice.toFixed(2)} #${lastC.index}`;
+      }
+
+      renderSignalSchedule();
+
+      document.getElementById('bt-badge-period').textContent = `${EA_CONFIG.Symbol} ${EA_CONFIG.Interval} (${state.candles.length} баров)`;
+      document.getElementById('bt-big-winrate').textContent = `${winrate}%`;
+      document.getElementById('bt-win-loss-ratio').textContent = `${winsList.length} побед / ${lossList.length} убытков (всего ${state.closedOrders.length})`;
+      document.getElementById('bt-winrate-bar').style.width = `${Math.min(100, parseFloat(winrate))}%`;
+
+      const btFinalEl = document.getElementById('bt-final-bal');
+      btFinalEl.textContent = `$${state.balance.toFixed(2)} (${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)})`;
+      btFinalEl.className = `font-bold ${pnl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+      document.getElementById('bt-max-dd').textContent = `${state.maxDrawdownPct.toFixed(1)}%`;
+      document.getElementById('bt-pf').textContent = profitFactor;
+
+      const stratMeta = [
+        { id: 'S01_EMA', name: 'S01 EMA' },
+        { id: 'S02_RSI_BB', name: 'S02 RSI+BB' },
+        { id: 'S03_MACD', name: 'S03 MACD' },
+        { id: 'S04_Lon_Break', name: 'S04 LonBrk' },
+        { id: 'S06_NY_Break', name: 'S06 NYBrk' },
+        { id: 'S08_OB_FVG', name: 'S08 OB/FVG' },
+        { id: 'S15_Ichimoku', name: 'S15 Ichimoku' },
+        { id: 'S14_Patterns', name: 'S14 Patterns' },
+        { id: 'S13_ICT_SB', name: 'S13 ICT SB' }
+      ];
+      const breakdownEl = document.getElementById('bt-strategy-breakdown');
+      breakdownEl.innerHTML = stratMeta.map(st => {
+        const list = state.closedOrders.filter(o => o.strategy === st.id);
+        const w = list.filter(o => o.profit > 0).length;
+        const wrSt = list.length > 0 ? ((w / list.length) * 100).toFixed(0) : '0';
+        const sumPnl = list.reduce((s, o) => s + o.profit, 0);
+        return `
+          <div class="flex items-center justify-between px-2 py-0.5 rounded border" style="background: var(--bg-input); border-color: var(--border-main);">
+            <span>${st.name} (${list.length})</span>
+            <span class="text-sky-500 font-bold">WR:${wrSt}%</span>
+            <span class="${sumPnl >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${sumPnl >= 0 ? '+' : ''}$${sumPnl.toFixed(2)}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('open-count').textContent = state.openOrders.length;
+      document.getElementById('history-count').textContent = state.closedOrders.length;
+
+      const openBody = document.getElementById('open-orders-body');
+      if (state.openOrders.length === 0) {
+        openBody.innerHTML = `<tr><td colspan="10" class="py-5 text-center font-sans" style="color: var(--text-muted);">Нет открытых позиций в данный момент.</td></tr>`;
+      } else {
+        openBody.innerHTML = state.openOrders.map((o, idx) => `
+          <tr>
+            <td class="py-1.5 px-2">#${o.ticket}</td>
+            <td class="py-1.5 px-2 font-semibold" style="color: var(--accent-primary);">${o.strategy}</td>
+            <td class="py-1.5 px-2 font-bold ${o.type === 'BUY' ? 'text-emerald-500' : 'text-rose-500'}">${o.type}</td>
+            <td class="py-1.5 px-2">${o.lot.toFixed(2)}</td>
+            <td class="py-1.5 px-2">${o.openPrice.toFixed(2)}</td>
+            <td class="py-1.5 px-2 ${o.beMoved ? 'text-sky-500' : 'text-rose-500'}">${o.sl.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-emerald-500">${o.tp.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-[10px]">${o.trailingActive ? '🔄 AI Trail' : (o.beMoved ? '🛡 AI BE' : '☁ Облако SL/TP')}</td>
+            <td class="py-1.5 px-2 text-right font-bold ${o.profit >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${o.profit >= 0 ? '+' : ''}${o.profit.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right">
+              <button onclick="manualCloseOrder(${idx})" class="ea-btn-secondary px-2 py-0.5 rounded text-[10px]">Закрыть</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      renderPastTradesWithClouds();
+    }
+
+    // =========================================================================
+    // 12. УПРАВЛЕНИЕ AI LIVE BOT И СКАЧИВАНИЕ HTML-ФАЙЛА
+    // =========================================================================
+    function toggleAILiveBot() {
+      if (state.aiBotActive) stopAILiveBot();
+      else startAILiveBot();
+    }
+
+    function startAILiveBot() {
+      if (state.aiBotActive) return;
+      state.aiBotActive = true;
+      const btn = document.getElementById('btn-ai-toggle');
+      btn.classList.remove('bg-slate-600');
+      btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+      document.getElementById('ai-btn-text').textContent = '🤖 Live Опрос: ВКЛ';
+      document.getElementById('ai-status-dot').classList.add('ai-live-dot', 'bg-white');
+      appendAILog('AI Live Bot запущен. Отрисовка облаков SL/TP активна.', 'info');
+      restartTimer();
+    }
+
+    function stopAILiveBot() {
+      state.aiBotActive = false;
+      clearInterval(state.timerId);
+      const btn = document.getElementById('btn-ai-toggle');
+      btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+      btn.classList.add('bg-slate-600');
+      document.getElementById('ai-btn-text').textContent = '🤖 Live Опрос: ПАУЗА';
+      document.getElementById('ai-status-dot').classList.remove('ai-live-dot');
+    }
+
+    function setSpeed(spd) {
+      state.speed = spd;
+      state.pricePollIntervalMs = spd === 20 ? 350 : (spd === 5 ? 600 : 1000);
+      updateSpeedButtonsVisual();
+      renderSignalSchedule();
+      if (state.aiBotActive) restartTimer();
+    }
+
+    function restartTimer() {
+      clearInterval(state.timerId);
+      state.timerId = setInterval(pollLatestBinanceCandle, state.pricePollIntervalMs || 1000);
+    }
+
+    function manualCloseOrder(idx) {
+      const lastC = state.candles[state.candles.length - 1];
+      closePosition(idx, lastC.close, lastC.index, 'Закрыто вручную');
+      updateUI();
+      drawChart();
+    }
+
+    function manualTrade(type) {
+      const lastC = state.candles[state.candles.length - 1];
+      if (!lastC) return;
+      const ord = openPosition(type, 'MANUAL', lastC.close, 'LIVE');
+      appendAILog(`Ручной ордер ${type} @ ${lastC.close.toFixed(2)}. Облака TP ${ord.tp.toFixed(2)} / SL ${ord.sl.toFixed(2)}`, type === 'BUY' ? 'buy' : 'sell');
+      updateUI();
+      drawChart();
+    }
+
+    function resetAccount() {
+      fetchBinanceAndBacktest(true);
+    }
+
+    function switchBottomTab(tab) {
+      ['backtest', 'open', 'history', 'code'].forEach(t => {
+        document.getElementById(`tab-content-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.classList.toggle('active-tab', t === tab);
+      });
+      document.getElementById('btn-copy-code').classList.toggle('hidden', tab !== 'code');
+    }
+
+    function downloadHTMLFile() {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Gold_MultiStrategy_AI_Bot_${currentTheme}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Файл Gold_MultiStrategy_AI_Bot_${currentTheme}.html скачан!`);
+    }
+
+    // =========================================================================
+    // 13. ИНТЕРАКТИВНОСТЬ ГРАФИКА И НАСТРОЙКИ
+    // =========================================================================
+    let isDragging = false, dragStartX = 0, dragStartOffset = 0;
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; dragStartX = e.clientX; dragStartOffset = state.scrollOffset; });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const plotW = rect.width - 64;
+      if (isDragging) {
+        const dx = e.clientX - dragStartX;
+        const candlesMoved = Math.round(dx / (plotW / state.visibleCount));
+        state.scrollOffset = Math.max(0, Math.min(Math.max(0, state.candles.length - 20), dragStartOffset + candlesMoved));
+        drawChart();
+        return;
+      }
+      const total = state.candles.length;
+      const endIdx = Math.max(1, total - state.scrollOffset);
+      const startIdx = Math.max(0, endIdx - state.visibleCount);
+      const rightBufferBars = state.scrollOffset === 0 ? 10 : 0;
+      const step = plotW / (state.visibleCount + rightBufferBars);
+      const idx = startIdx + Math.floor(mouseX / step);
+      const tooltip = document.getElementById('candle-tooltip');
+      if (idx >= 0 && idx < total && mouseX <= plotW) {
+        const c = state.candles[idx];
+        const dateStr = new Date(c.time).toISOString().slice(0, 16).replace('T', ' ');
+        tooltip.classList.remove('hidden');
+        tooltip.innerHTML = `<span style="color:var(--text-secondary)">${dateStr}</span> | O:<b>${c.open.toFixed(2)}</b> H:<span class="text-emerald-500">${c.high.toFixed(2)}</span> L:<span class="text-rose-500">${c.low.toFixed(2)}</span> C:<span style="color:var(--accent-primary)">${c.close.toFixed(2)}</span>`;
+      } else {
+        tooltip.classList.add('hidden');
+      }
+    });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomChart(e.deltaY < 0 ? 1.15 : 0.85); }, { passive: false });
+
+    function zoomChart(factor) {
+      state.visibleCount = Math.max(25, Math.min(250, Math.round(state.visibleCount / factor)));
+      drawChart();
+    }
+    function resetView() { state.visibleCount = 110; state.scrollOffset = 0; state.selectedClosedTicket = null; renderPastTradesWithClouds(); drawChart(); }
+
+    function updateSettings() {
+      const btBetEl = document.getElementById('inp-allow-backtest-bet');
+      if (btBetEl) EA_CONFIG.Allow_Backtest_Bet = btBetEl.checked;
+      EA_CONFIG.Lot = parseFloat(document.getElementById('inp-lot').value) || 0.01;
+      EA_CONFIG.SL_TP_Mode = document.getElementById('inp-sltp-mode').value;
+      EA_CONFIG.Fixed_SL_Pts = parseInt(document.getElementById('inp-sl-pts').value) || 250;
+      EA_CONFIG.Fixed_TP_Pts = parseInt(document.getElementById('inp-tp-pts').value) || 500;
+      EA_CONFIG.ATR_Period = parseInt(document.getElementById('inp-atr-period').value) || 14;
+      EA_CONFIG.BE_Trigger_Pts = parseInt(document.getElementById('inp-be-trig').value) || 120;
+      EA_CONFIG.BE_Offset_Pts = parseInt(document.getElementById('inp-be-off').value) || 20;
+      EA_CONFIG.Trail_Start_Pts = parseInt(document.getElementById('inp-trail-start').value) || 140;
+      EA_CONFIG.Trail_Dist_Pts = parseInt(document.getElementById('inp-trail-dist').value) || 120;
+      EA_CONFIG.Trail_Step_Pts = parseInt(document.getElementById('inp-trail-step').value) || 25;
+
+      EA_CONFIG.S01_Enable = document.getElementById('s01-enable').checked;
+      EA_CONFIG.S01_FastEMA = parseInt(document.getElementById('s01-fast').value) || 20;
+      EA_CONFIG.S01_SlowEMA = parseInt(document.getElementById('s01-slow').value) || 50;
+      document.getElementById('card-s01').classList.toggle('is-active', EA_CONFIG.S01_Enable);
+
+      EA_CONFIG.S02_Enable = document.getElementById('s02-enable').checked;
+      EA_CONFIG.S02_RSIPeriod = parseInt(document.getElementById('s02-period').value) || 14;
+      EA_CONFIG.S02_OS = parseInt(document.getElementById('s02-os').value) || 32;
+      EA_CONFIG.S02_OB = parseInt(document.getElementById('s02-ob').value) || 68;
+      document.getElementById('card-s02').classList.toggle('is-active', EA_CONFIG.S02_Enable);
+
+      EA_CONFIG.S03_Enable = document.getElementById('s03-enable').checked;
+      EA_CONFIG.S03_Fast = parseInt(document.getElementById('s03-fast').value) || 12;
+      EA_CONFIG.S03_Slow = parseInt(document.getElementById('s03-slow').value) || 26;
+      EA_CONFIG.S03_Signal = parseInt(document.getElementById('s03-sig').value) || 9;
+      document.getElementById('card-s03').classList.toggle('is-active', EA_CONFIG.S03_Enable);
+
+      EA_CONFIG.S04_Enable = document.getElementById('s04-enable').checked;
+      EA_CONFIG.S04_Range = parseInt(document.getElementById('s04-range').value) || 16;
+      EA_CONFIG.S04_BufPts = parseInt(document.getElementById('s04-buf').value) || 30;
+      document.getElementById('card-s04').classList.toggle('is-active', EA_CONFIG.S04_Enable);
+
+      EA_CONFIG.S08_Enable = document.getElementById('s08-enable').checked;
+      EA_CONFIG.S08_OBLook = parseInt(document.getElementById('s08-ob').value) || 40;
+      EA_CONFIG.S08_FVGLook = parseInt(document.getElementById('s08-fvg').value) || 15;
+      document.getElementById('card-s08').classList.toggle('is-active', EA_CONFIG.S08_Enable);
+
+      EA_CONFIG.S15_Enable = document.getElementById('s15-enable').checked;
+      EA_CONFIG.S15_Tenkan = parseInt(document.getElementById('s15-tenkan').value) || 9;
+      EA_CONFIG.S15_Kijun = parseInt(document.getElementById('s15-kijun').value) || 26;
+      EA_CONFIG.S15_Senkou = parseInt(document.getElementById('s15-senkou').value) || 52;
+      document.getElementById('card-s15').classList.toggle('is-active', EA_CONFIG.S15_Enable);
+
+      const s14En = document.getElementById('s14-enable');
+      if (s14En) {
+        EA_CONFIG.S14_Enable = s14En.checked;
+        EA_CONFIG.S14_MinBody = parseFloat(document.getElementById('s14-min-body').value) || 0.05;
+        EA_CONFIG.S14_WickRatio = parseFloat(document.getElementById('s14-wick-ratio').value) || 2.0;
+        const c14 = document.getElementById('card-s14');
+        if (c14) c14.classList.toggle('is-active', EA_CONFIG.S14_Enable);
+      }
+
+      EA_CONFIG.S23_Enable = document.getElementById('s23-enable').checked;
+      EA_CONFIG.S23_SwingLookback = parseInt(document.getElementById('s23-swing').value) || 80;
+      EA_CONFIG.S23_FVGLookback = parseInt(document.getElementById('s23-fvg').value) || 15;
+      EA_CONFIG.S23_OBLookback = parseInt(document.getElementById('s23-ob').value) || 40;
+      document.getElementById('card-s23').classList.toggle('is-active', EA_CONFIG.S23_Enable);
+
+      renderSourceCodePreview();
+      drawChart();
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    function renderSourceCodePreview() {
+      document.getElementById('ea-source-code').textContent = `// =========================================================================
+// Gold Multi-Strategy EA v1.00 — Binance Vision Klines Engine ($10.00)
+// Source Endpoint: https://data-api.binance.vision/api/v3/klines
+// Active Theme: "${currentTheme.toUpperCase()}"
+// =========================================================================
+const GLOBAL_INPUTS = {
+  Symbol: "${EA_CONFIG.Symbol}",
+  Interval: "${EA_CONFIG.Interval}",
+  MagicBase: ${EA_CONFIG.MagicBase},
+  Allow_Backtest_Bet: ${EA_CONFIG.Allow_Backtest_Bet},
+  Lot: ${EA_CONFIG.Lot},
+  SL_TP_Mode: "${EA_CONFIG.SL_TP_Mode}",
+  Fixed_SL_Pts: ${EA_CONFIG.Fixed_SL_Pts},
+  Fixed_TP_Pts: ${EA_CONFIG.Fixed_TP_Pts},
+  ATR_Period: ${EA_CONFIG.ATR_Period},
+  BE_Trigger_Pts: ${EA_CONFIG.BE_Trigger_Pts},
+  BE_Offset_Pts: ${EA_CONFIG.BE_Offset_Pts},
+  Trail_Start_Pts: ${EA_CONFIG.Trail_Start_Pts},
+  Trail_Dist_Pts: ${EA_CONFIG.Trail_Dist_Pts},
+  Trail_Step_Pts: ${EA_CONFIG.Trail_Step_Pts}
+};
+
+const STRATEGIES_S01_S13 = {
+  S01_EMA:      { enabled: ${EA_CONFIG.S01_Enable}, fast: ${EA_CONFIG.S01_FastEMA}, slow: ${EA_CONFIG.S01_SlowEMA} },
+  S02_RSI_BB:   { enabled: ${EA_CONFIG.S02_Enable}, period: ${EA_CONFIG.S02_RSIPeriod}, os: ${EA_CONFIG.S02_OS}, ob: ${EA_CONFIG.S02_OB} },
+  S03_MACD:     { enabled: ${EA_CONFIG.S03_Enable}, fast: ${EA_CONFIG.S03_Fast}, slow: ${EA_CONFIG.S03_Slow}, signal: ${EA_CONFIG.S03_Signal} },
+  S04_S07_Brk:  { enabled: ${EA_CONFIG.S04_Enable}, range: ${EA_CONFIG.S04_Range}, bufPts: ${EA_CONFIG.S04_BufPts} },
+  S08_S12_OBFV: { enabled: ${EA_CONFIG.S08_Enable}, obLook: ${EA_CONFIG.S08_OBLook}, fvgLook: ${EA_CONFIG.S08_FVGLook} },
+  S15_Ichimoku: { enabled: ${EA_CONFIG.S15_Enable}, tenkan: ${EA_CONFIG.S15_Tenkan}, kijun: ${EA_CONFIG.S15_Kijun}, senkou: ${EA_CONFIG.S15_Senkou} },
+  S14_Patterns: { enabled: ${EA_CONFIG.S14_Enable}, minBody: ${EA_CONFIG.S14_MinBody}, wickRatio: ${EA_CONFIG.S14_WickRatio} },
+  S13_ICT_SB:   { enabled: ${EA_CONFIG.S23_Enable}, swing: ${EA_CONFIG.S23_SwingLookback}, fvg: ${EA_CONFIG.S23_FVGLookback}, ob: ${EA_CONFIG.S23_OBLookback} }
+};`;
+    }
+
+    function copyEACode() {
+      const codeText = document.getElementById('ea-source-code').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeText).then(() => {
+          showToast('Код советника скопирован в буфер обмена!');
+        }).catch(() => {
+          fallbackCopyText(codeText);
+        });
+      } else {
+        fallbackCopyText(codeText);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('Код советника скопирован в буфер обмена!');
+    }
+
+    window.onload = function () {
+      const savedTheme = document.documentElement.getAttribute('data-theme') || 'cyberpunk';
+      document.getElementById('theme-selector').value = savedTheme;
+      updateSpeedButtonsVisual();
+      updateArchiveLink();
+      renderSourceCodePreview();
+      renderSignalSchedule();
+      resizeCanvas();
+      fetchBinanceAndBacktest(false);
+      startAILiveBot();
+      if (!state.liveFrameId) {
+        state.liveFrameId = requestAnimationFrame(animateLivePriceMotion);
+      }
+    };
+  </script>
+</body>
+</html>
